@@ -35,7 +35,7 @@ public static class DisplayIcon
 
             void main()
             {
-                gl_Position = u_mvp * vec4(vertexPosition, 1.0);
+                gl_Position = vec4(vertexPosition, 1.0) * u_mvp;
                 v_uv = vertexTexCoord;
                 v_color = vertexColor;
                 v_normal = vertexNormal;
@@ -169,7 +169,7 @@ public static class DisplayIcon
 
             Matrix4x4 mvp = model * view * proj;
 
-            Raylib.SetShaderValueMatrix(iconShader, locMvp, Matrix4x4.Transpose(mvp));
+            Raylib.SetShaderValueMatrix(iconShader, locMvp, mvp);
             Raylib.SetShaderValue(iconShader, locTex, 0, ShaderUniformDataType.Int);
             SetVec3(iconShader, locAmbient, iconSys.AmbientLightColor);
             SetVec3(iconShader, locLightDir1, iconSys.LightDirection1);
