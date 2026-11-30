@@ -98,9 +98,9 @@ public class IconSysProcessor()
                 BitConverter.ToSingle(UnpackData(bytes, 33)),
                 BitConverter.ToSingle(UnpackData(bytes, 34))
             ],
-            IconFileNormal = ByteUtilities.ZeroTerminate(UnpackData(bytes, 36)).ToArray(),
-            IconFileCopy = ByteUtilities.ZeroTerminate(UnpackData(bytes, 37)).ToArray(),
-            IconFileDelete = ByteUtilities.ZeroTerminate(UnpackData(bytes, 38)).ToArray(),
+            IconFileNormal = Encoding.ASCII.GetString(ByteUtilities.ZeroTerminate(UnpackData(bytes, 36))),
+            IconFileCopy = Encoding.ASCII.GetString(ByteUtilities.ZeroTerminate(UnpackData(bytes, 37))),
+            IconFileDelete = Encoding.ASCII.GetString(ByteUtilities.ZeroTerminate(UnpackData(bytes, 38))),
         };
 
         return iconSys;

@@ -107,17 +107,20 @@ public class AllocatableClustersProcessor(AllocatableClustersData allocatableClu
 
             int eofIndex = fileEntry.Data.FindLastIndex(b => b != 0xFF) + 1;
             fileEntry.Data.RemoveRange(eofIndex, fileEntry.Data.Count - eofIndex);
-
-            if (fileEntry.Name == IconSys.FileName)
-            {
-                directory.IconSys = new IconSysProcessor().ReadData([.. fileEntry.Data]);
-            }
-            else if (fileEntry.Name.EndsWith(".ico"))
-            {
-                directory.IconFile = new IconFileProcessor().ReadData([.. fileEntry.Data]);
-            }
-
             directory.Files.Add(fileEntry);
+        }
+
+        // Process the files in the directory
+        var iconSys = directory.Files.FirstOrDefault(x => x.Name == IconSys.FileName);
+        if (iconSys != null)
+        {
+            directory.IconSys = new IconSysProcessor().ReadData([.. iconSys.Data]);
+
+            var iconFile = directory.Files.FirstOrDefault(x => x.Name == directory.IconSys.IconFileNormal);
+            if (iconFile != null)
+            {
+                directory.IconFile = new IconFileProcessor().ReadData([.. iconFile.Data]);
+            }
         }
     }
 

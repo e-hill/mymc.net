@@ -64,7 +64,7 @@ public static class DisplayIcon
                 vec4 texColor = texture(u_texture, v_uv);
                 if (texColor.a < 0.1) discard;
 
-                vec4 baseColor = texColor * v_color;
+                vec4 baseColor = vec4(texColor.rgb * v_color.rgb, texColor.a);
                 vec3 normal = normalize(v_normal);
 
                 vec3 light = u_ambient;
@@ -135,8 +135,6 @@ public static class DisplayIcon
 
         while (!Raylib.WindowShouldClose())
         {
-            float dt = Raylib.GetFrameTime();
-
             if (Raylib.IsKeyPressed(KeyboardKey.Space))
                 paused = !paused;
 
@@ -146,8 +144,11 @@ public static class DisplayIcon
                 delay = 0;
             }
 
-            if (Raylib.IsKeyPressed(KeyboardKey.R))
+            if (Raylib.IsKeyPressed(KeyboardKey.Left))
                 rotationAngle -= 10.0f;
+
+            if (Raylib.IsKeyPressed(KeyboardKey.Right))
+                rotationAngle += 10.0f;
 
             if (iconFile.Positions.Length > 0 && frameIndex != lastUploadedFrame)
             {
@@ -185,16 +186,18 @@ public static class DisplayIcon
             Raylib.DrawMesh(mesh, material, Matrix4x4.Identity);
             Raylib.EndMode3D();
 
-            Raylib.DrawText($"Frame: {frameIndex} / {Math.Max(1, iconFile.Positions.Length)} | {(paused ? "PAUSED" : "PLAYING")}", 14, 14, 18, Color.RayWhite);
+            Raylib.DrawText($"Frame: {frameIndex + 1} / {Math.Max(1, iconFile.Positions.Length)} | {(paused ? "PAUSED" : "PLAYING")}", 14, 14, 18, Color.RayWhite);
             Raylib.EndDrawing();
 
             delay++;
         }
 
-        static void SetVec3(Shader shader, int loc, double[] v)
-        {
-            var vec = new Vector3((float)v[0], (float)v[1], (float)v[2]);
-            Raylib.SetShaderValue(shader, loc, vec, ShaderUniformDataType.Vec3);
-        }
+        Raylib.CloseWindow();
+    }
+
+    private static void SetVec3(Shader shader, int loc, double[] v)
+    {
+        var vec = new Vector3((float)v[0], (float)v[1], (float)v[2]);
+        Raylib.SetShaderValue(shader, loc, vec, ShaderUniformDataType.Vec3);
     }
 }

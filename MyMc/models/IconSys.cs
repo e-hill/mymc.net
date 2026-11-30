@@ -16,7 +16,7 @@ public class IconSys
     public double[] LightColor2 { get; set; } = new double[4];
     public double[] LightColor3 { get; set; } = new double[4];
     public double[] AmbientLightColor { get; set; } = new double[4];
-    public byte[] IconFileNormal { get; set; } = [];
-    public byte[] IconFileCopy { get; set; } = [];
-    public byte[] IconFileDelete { get; set; } = [];
+    public string IconFileNormal { get; set; } = "";
+    public string IconFileCopy { get; set; } = "";
+    public string IconFileDelete { get; set; } = "";
 }

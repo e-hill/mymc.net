@@ -24,6 +24,9 @@ public class AllocatableClustersData
                     sb.AppendLine($"    - {entry.IconSys.Title.Part1}");
                     if (!string.IsNullOrEmpty(entry.IconSys.Title.Part2))
                         sb.AppendLine($"    - {entry.IconSys.Title.Part2}");
+                    sb.AppendLine($"    - {entry.IconSys.IconFileNormal}");
+                    sb.AppendLine($"    - {entry.IconSys.IconFileCopy}");
+                    sb.AppendLine($"    - {entry.IconSys.IconFileDelete}");
                 }
             }
         }
