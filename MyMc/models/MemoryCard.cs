@@ -1,28 +1,47 @@
+using System.Collections.Immutable;
 using System.Text;
 
 namespace MyMc.Models;
 
-public partial class MemoryCard
+public sealed class MemoryCard
 {
-    public SuperblockData Superblock { get; set; } = new SuperblockData();
-    public IndirectFatTableData IndirectFatTable { get; set; } = new IndirectFatTableData();
-    public FatTableData FatTable { get; set; } = new FatTableData();
-    public AllocatableClustersData AllocatableClusters { get; set; } = new AllocatableClustersData();
-    public ReservedClustersData ReservedClusters { get; set; } = new ReservedClustersData();
-    public BackupBlockData BackupBlock2 { get; set; } = new BackupBlockData();
-    public BackupBlockData BackupBlock1 { get; set; } = new BackupBlockData();
+    internal MemoryCard(MemoryCardData data)
+    {
+        Saves = data.AllocatableClusters.Directories
+            .Where(directory => directory.Name != "." && directory.Name != "..")
+            .Select(directory => new MemoryCardSave(directory))
+            .ToImmutableArray();
+        Storage = CreateStorageStatistics(data);
+    }
+
+    public IReadOnlyList<MemoryCardSave> Saves { get; }
+    public MemoryCardStorageStatistics Storage { get; }
 
     public override string ToString()
     {
-        StringBuilder stringBuilder = new();
-        stringBuilder.AppendLine(Superblock.ToString());
-        stringBuilder.AppendLine("Indirect Fat Table: " + IndirectFatTable.ToString());
-        stringBuilder.AppendLine("Fat Table: " + FatTable.ToString());
-        stringBuilder.AppendLine(AllocatableClusters.ToString());
-        stringBuilder.AppendLine("Reserved Clusters: " + ReservedClusters.ToString());
-        stringBuilder.AppendLine("Backup Block 2: " + BackupBlock2.ToString());
-        stringBuilder.AppendLine("Backup Block 1: " + BackupBlock1.ToString());
-        return stringBuilder.ToString();
+        StringBuilder builder = new();
+        builder.Append($"Memory card: {Saves.Count} saves, {Saves.Sum(x => x.Files.Count)} files; ");
+        builder.Append($"{Storage.UsedBytes:N0} of {Storage.TotalBytes:N0} logical bytes used ");
+        builder.Append($"({Storage.FreeBytes:N0} free).");
+        return builder.ToString();
+    }
+
+    private static MemoryCardStorageStatistics CreateStorageStatistics(MemoryCardData data)
+    {
+        var clusterCapacity = Math.Min(data.Superblock.AllocEnd, (uint)data.FatTable.Entries.Count);
+        var usedClusters = data.FatTable.Entries.Count(entry =>
+            entry.Key >= 0 &&
+            (uint)entry.Key < clusterCapacity &&
+            entry.Value.Flag != FatTableFlag.FREE);
+        var freeClusters = (int)clusterCapacity - usedClusters;
+        var bytesPerCluster = (long)data.Superblock.PageDataLengthInBytes * data.Superblock.PagesPerCluster;
+
+        return new MemoryCardStorageStatistics(
+            (uint)clusterCapacity,
+            (uint)usedClusters,
+            (uint)freeClusters,
+            clusterCapacity * bytesPerCluster,
+            usedClusters * bytesPerCluster,
+            freeClusters * bytesPerCluster);
     }
 }
-

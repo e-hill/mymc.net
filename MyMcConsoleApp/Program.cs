@@ -23,15 +23,8 @@ Console.WriteLine("Execution time: " + watch.ElapsedMilliseconds);
 Console.WriteLine("Press any button to continue...");
 Console.Read();
 
-foreach (var directory in memoryCard.AllocatableClusters.Directories)
+foreach (var save in memoryCard.Saves)
 {
-    var iconFile = directory.IconFile;
-    var iconSys = directory.IconSys;
-
-    if (iconFile == null || iconSys == null)
-    {
-        continue;
-    }
-
-    DisplayIcon.Render(iconFile, iconSys, directory.Name);
+    if (save.Icon == null) continue;
+    DisplayIcon.Render(save.Icon, save.DirectoryName, save.Title);
 }

@@ -9,8 +9,8 @@ public class MemoryCardOperations
     {
         VerifyHostArchitecture();
 
-        var memoryCard = new MemoryCard();
-        var processManagerService = new ProcessManagerService(memoryCard);
+        var memoryCardData = new MemoryCardData();
+        var processManagerService = new ProcessManagerService(memoryCardData);
 
         while (true)
         {
@@ -19,7 +19,7 @@ public class MemoryCardOperations
             processor.ReadData(fs);
         }
 
-        return memoryCard;
+        return new MemoryCard(memoryCardData);
     }
 
     private static void VerifyHostArchitecture()

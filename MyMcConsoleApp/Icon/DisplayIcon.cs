@@ -6,9 +6,9 @@ namespace MyMcConsoleApp.Icon;
 
 public static class DisplayIcon
 {
-    public static void Render(IconFile iconFile, IconSys iconSys, string directoryName)
+    public static void Render(MemoryCardIcon icon, string directoryName, string title)
     {
-        Raylib.InitWindow(960, 640, $"{directoryName} :: {iconSys.Title} Icon (Raylib)");
+        Raylib.InitWindow(960, 640, $"{directoryName} :: {title} Icon (Raylib)");
         Raylib.SetTargetFPS(60);
 
         var camera = new Camera3D
@@ -76,8 +76,14 @@ public static class DisplayIcon
             }
             """;
 
-        var mesh = BuildIcon.BuildIconMesh((int)iconFile.VertexCount, iconFile.Positions[0], iconFile.Normals, iconFile.Uvs, iconFile.VertexColors);
-        var texture = BuildIcon.BuildTexture(iconFile.Texture, 128, 128, false);
+        var positions = icon.Positions.Select(frame => frame.ToArray()).ToArray();
+        var mesh = BuildIcon.BuildIconMesh(
+            (int)icon.VertexCount,
+            positions[0],
+            icon.Normals.ToArray(),
+            icon.Uvs.ToArray(),
+            icon.VertexColors.ToArray());
+        var texture = BuildIcon.BuildTexture(icon.Texture?.ToArray(), 128, 128, false);
 
         Shader iconShader = Raylib.LoadShaderFromMemory(VertexShaderSrc, FragmentShaderSrc);
         Material material = Raylib.LoadMaterialDefault();
@@ -103,8 +109,8 @@ public static class DisplayIcon
         double minX = double.PositiveInfinity, minY = double.PositiveInfinity, minZ = double.PositiveInfinity;
         double maxX = double.NegativeInfinity, maxY = double.NegativeInfinity, maxZ = double.NegativeInfinity;
 
-        var firstFrame = iconFile.Positions[0];
-        for (int i = 0; i < iconFile.VertexCount; i++)
+        var firstFrame = positions[0];
+        for (int i = 0; i < icon.VertexCount; i++)
         {
             double x = firstFrame[i * 3];
             double y = firstFrame[i * 3 + 1];
@@ -126,10 +132,10 @@ public static class DisplayIcon
         bool paused = false;
 
         var bgColor = new Color(
-            (byte)iconSys.BackgroundColors[0],
-            (byte)iconSys.BackgroundColors[1],
-            (byte)iconSys.BackgroundColors[2],
-            (byte)255);
+            icon.BackgroundColor.R,
+            icon.BackgroundColor.G,
+            icon.BackgroundColor.B,
+            icon.BackgroundColor.A);
 
         int delay = 0;
 
@@ -138,9 +144,9 @@ public static class DisplayIcon
             if (Raylib.IsKeyPressed(KeyboardKey.Space))
                 paused = !paused;
 
-            if (!paused && iconFile.Positions.Length > 0 && delay % 6 == 0)
+            if (!paused && positions.Length > 0 && delay % 6 == 0)
             {
-                frameIndex = (frameIndex + 1) % iconFile.Positions.Length;
+                frameIndex = (frameIndex + 1) % positions.Length;
                 delay = 0;
             }
 
@@ -150,9 +156,9 @@ public static class DisplayIcon
             if (Raylib.IsKeyPressed(KeyboardKey.Right))
                 rotationAngle += 10.0f;
 
-            if (iconFile.Positions.Length > 0 && frameIndex != lastUploadedFrame)
+            if (positions.Length > 0 && frameIndex != lastUploadedFrame)
             {
-                BuildIcon.UpdateFramePositions(mesh, (int)iconFile.VertexCount, iconFile.Positions[frameIndex]);
+                BuildIcon.UpdateFramePositions(mesh, (int)icon.VertexCount, positions[frameIndex]);
                 lastUploadedFrame = frameIndex;
             }
 
@@ -171,13 +177,13 @@ public static class DisplayIcon
 
             Raylib.SetShaderValueMatrix(iconShader, locMvp, mvp);
             Raylib.SetShaderValue(iconShader, locTex, 0, ShaderUniformDataType.Int);
-            SetVec3(iconShader, locAmbient, iconSys.AmbientLightColor);
-            SetVec3(iconShader, locLightDir1, iconSys.LightDirection1);
-            SetVec3(iconShader, locLightCol1, iconSys.LightColor1);
-            SetVec3(iconShader, locLightDir2, iconSys.LightDirection2);
-            SetVec3(iconShader, locLightCol2, iconSys.LightColor2);
-            SetVec3(iconShader, locLightDir3, iconSys.LightDirection3);
-            SetVec3(iconShader, locLightCol3, iconSys.LightColor3);
+            SetVec3(iconShader, locAmbient, icon.Lighting.Ambient);
+            SetVec3(iconShader, locLightDir1, icon.Lighting.LightDirection1);
+            SetVec3(iconShader, locLightCol1, icon.Lighting.LightColor1);
+            SetVec3(iconShader, locLightDir2, icon.Lighting.LightDirection2);
+            SetVec3(iconShader, locLightCol2, icon.Lighting.LightColor2);
+            SetVec3(iconShader, locLightDir3, icon.Lighting.LightDirection3);
+            SetVec3(iconShader, locLightCol3, icon.Lighting.LightColor3);
 
             Raylib.BeginDrawing();
             Raylib.ClearBackground(bgColor);
@@ -186,7 +192,7 @@ public static class DisplayIcon
             Raylib.DrawMesh(mesh, material, Matrix4x4.Identity);
             Raylib.EndMode3D();
 
-            Raylib.DrawText($"Frame: {frameIndex + 1} / {Math.Max(1, iconFile.Positions.Length)} | {(paused ? "PAUSED" : "PLAYING")}", 14, 14, 18, Color.RayWhite);
+            Raylib.DrawText($"Frame: {frameIndex + 1} / {Math.Max(1, positions.Length)} | {(paused ? "PAUSED" : "PLAYING")}", 14, 14, 18, Color.RayWhite);
             Raylib.EndDrawing();
 
             delay++;
@@ -195,9 +201,6 @@ public static class DisplayIcon
         Raylib.CloseWindow();
     }
 
-    private static void SetVec3(Shader shader, int loc, double[] v)
-    {
-        var vec = new Vector3((float)v[0], (float)v[1], (float)v[2]);
-        Raylib.SetShaderValue(shader, loc, vec, ShaderUniformDataType.Vec3);
-    }
+    private static void SetVec3(Shader shader, int loc, Vector3 value) =>
+        Raylib.SetShaderValue(shader, loc, value, ShaderUniformDataType.Vec3);
 }

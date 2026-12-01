@@ -3,16 +3,16 @@ using MyMc.Processors;
 
 namespace MyMc.Services;
 
-public interface IProcessManagerService
+internal interface IProcessManagerService
 {
     IProcessor? GetProcessor();
 }
 
-public class ProcessManagerService : IProcessManagerService
+internal class ProcessManagerService : IProcessManagerService
 {
     private readonly Queue<IProcessor> processors = new();
 
-    public ProcessManagerService(MemoryCard memoryCard)
+    public ProcessManagerService(MemoryCardData memoryCard)
     {
         processors.Enqueue(new SuperblockProcessor(memoryCard.Superblock));
         processors.Enqueue(new IndirectFatTableProcessor(memoryCard.IndirectFatTable, memoryCard.Superblock));
