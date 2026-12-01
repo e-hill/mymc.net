@@ -2,9 +2,9 @@ using System.Numerics;
 
 namespace MyMc.Models;
 
-public sealed class MemoryCardIcon
+public sealed class MemoryCardSaveIcon
 {
-    internal MemoryCardIcon(IconFile iconFile, IconSys iconSys)
+    internal MemoryCardSaveIcon(IconFile iconFile, IconSys iconSys)
     {
         Name = iconSys.IconFileNormal;
         VertexCount = iconFile.VertexCount;

@@ -6,7 +6,7 @@ namespace MyMcConsoleApp.Icon;
 
 public static class DisplayIcon
 {
-    public static void Render(MemoryCardIcon icon, string directoryName, string title)
+    public static void Render(MemoryCardSaveIcon icon, string directoryName, string title)
     {
         Raylib.InitWindow(960, 640, $"{directoryName} :: {title} Icon (Raylib)");
         Raylib.SetTargetFPS(60);
@@ -166,9 +166,9 @@ public static class DisplayIcon
 
             Matrix4x4 model =
                 Matrix4x4.CreateTranslation((float)-cx, (float)-cy, (float)-cz) *
-                Matrix4x4.CreateScale((float)scale, (float)-scale, (float)scale) *
+                Matrix4x4.CreateScale((float)-scale, (float)-scale, (float)scale) *
                 Matrix4x4.CreateRotationX(0f) *
-                Matrix4x4.CreateRotationY((rotationAngle + 200f) * deg2Rad);
+                Matrix4x4.CreateRotationY((rotationAngle + 180f) * deg2Rad);
 
             Matrix4x4 view = Matrix4x4.CreateLookAt(new Vector3(0, 0, 2.5f), Vector3.Zero, Vector3.UnitY);
             Matrix4x4 proj = Matrix4x4.CreatePerspectiveFieldOfView(45f * deg2Rad, 1.0f, 0.1f, 100.0f);

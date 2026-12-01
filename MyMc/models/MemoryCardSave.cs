@@ -12,7 +12,7 @@ public sealed class MemoryCardSave
         CreationTime = directory.CreationTime;
         ModifiedTime = directory.ModifiedTime;
         Icon = directory.IconFile != null && directory.IconSys != null
-            ? new MemoryCardIcon(directory.IconFile, directory.IconSys)
+            ? new MemoryCardSaveIcon(directory.IconFile, directory.IconSys)
             : null;
         Files = directory.Name == "." || directory.Name == ".."
             ? []
@@ -23,7 +23,7 @@ public sealed class MemoryCardSave
     public string Title { get; }
     public DateTimeOffset CreationTime { get; }
     public DateTimeOffset ModifiedTime { get; }
-    public MemoryCardIcon? Icon { get; }
+    public MemoryCardSaveIcon? Icon { get; }
     public IReadOnlyList<MemoryCardSaveFile> Files { get; }
 
     private static IEnumerable<MemoryCardSaveFile> CreateFiles(DirectoryEntry directory, string parentPath = "")
