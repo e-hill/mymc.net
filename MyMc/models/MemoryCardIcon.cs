@@ -6,6 +6,7 @@ public sealed class MemoryCardIcon
 {
     internal MemoryCardIcon(IconFile iconFile, IconSys iconSys)
     {
+        Name = iconSys.IconFileNormal;
         VertexCount = iconFile.VertexCount;
         AnimationShapes = iconFile.AnimationShapes;
         Positions = Array.AsReadOnly(iconFile.Positions
@@ -36,6 +37,7 @@ public sealed class MemoryCardIcon
             ToVector3(iconSys.LightColor3));
     }
 
+    public string Name { get; }
     public uint VertexCount { get; }
     public uint AnimationShapes { get; }
     public IReadOnlyList<ReadOnlyMemory<double>> Positions { get; }

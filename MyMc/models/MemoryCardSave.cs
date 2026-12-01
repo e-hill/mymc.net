@@ -9,6 +9,8 @@ public sealed class MemoryCardSave
             ? ""
             : string.Join(Environment.NewLine, new[] { directory.IconSys.Title.Part1, directory.IconSys.Title.Part2 }
                 .Where(part => !string.IsNullOrWhiteSpace(part)));
+        CreationTime = directory.CreationTime;
+        ModifiedTime = directory.ModifiedTime;
         Icon = directory.IconFile != null && directory.IconSys != null
             ? new MemoryCardIcon(directory.IconFile, directory.IconSys)
             : null;
@@ -19,6 +21,8 @@ public sealed class MemoryCardSave
 
     public string DirectoryName { get; }
     public string Title { get; }
+    public DateTimeOffset CreationTime { get; }
+    public DateTimeOffset ModifiedTime { get; }
     public MemoryCardIcon? Icon { get; }
     public IReadOnlyList<MemoryCardSaveFile> Files { get; }
 
