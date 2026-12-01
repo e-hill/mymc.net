@@ -9,20 +9,18 @@ public sealed class MemoryCardIcon
         VertexCount = iconFile.VertexCount;
         AnimationShapes = iconFile.AnimationShapes;
         Positions = Array.AsReadOnly(iconFile.Positions
-            .Select(frame => new ReadOnlyMemory<double>(frame.ToArray()))
+            .Select(frame => new ReadOnlyMemory<double>([.. frame]))
             .ToArray());
-        Normals = new ReadOnlyMemory<double>(iconFile.Normals.ToArray());
-        Uvs = new ReadOnlyMemory<double>(iconFile.Uvs.ToArray());
-        VertexColors = new ReadOnlyMemory<byte>(iconFile.VertexColors.ToArray());
+        Normals = new ReadOnlyMemory<double>([.. iconFile.Normals]);
+        Uvs = new ReadOnlyMemory<double>([.. iconFile.Uvs]);
+        VertexColors = new ReadOnlyMemory<byte>([.. iconFile.VertexColors]);
         Texture = iconFile.Texture == null
             ? null
-            : new ReadOnlyMemory<byte>(iconFile.Texture.ToArray());
+            : new ReadOnlyMemory<byte>([.. iconFile.Texture]);
         FrameLength = iconFile.FrameLength;
         AnimationSpeed = iconFile.AnimationSpeed;
         PlayOffset = iconFile.PlayOffset;
         FrameCount = iconFile.FrameCount;
-
-        var backgroundColors = iconSys.BackgroundColors;
         BackgroundColor = new MemoryCardIconBackgroundColor(
             (byte)iconSys.BackgroundColors[0],
             (byte)iconSys.BackgroundColors[1],
