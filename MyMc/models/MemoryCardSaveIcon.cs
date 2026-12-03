@@ -1,5 +1,3 @@
-using System.Numerics;
-
 namespace MyMc.Models;
 
 public sealed class MemoryCardSaveIcon
@@ -28,13 +26,13 @@ public sealed class MemoryCardSaveIcon
             (byte)iconSys.BackgroundColors[2],
             byte.MaxValue);
         Lighting = new MemoryCardIconLighting(
-            ToVector3(iconSys.AmbientLightColor),
-            ToVector3(iconSys.LightDirection1),
-            ToVector3(iconSys.LightColor1),
-            ToVector3(iconSys.LightDirection2),
-            ToVector3(iconSys.LightColor2),
-            ToVector3(iconSys.LightDirection3),
-            ToVector3(iconSys.LightColor3));
+            ToCoords(iconSys.AmbientLightColor),
+            ToCoords(iconSys.LightDirection1),
+            ToCoords(iconSys.LightColor1),
+            ToCoords(iconSys.LightDirection2),
+            ToCoords(iconSys.LightColor2),
+            ToCoords(iconSys.LightDirection3),
+            ToCoords(iconSys.LightColor3));
     }
 
     public string Name { get; }
@@ -52,17 +50,19 @@ public sealed class MemoryCardSaveIcon
     public MemoryCardIconBackgroundColor BackgroundColor { get; }
     public MemoryCardIconLighting Lighting { get; }
 
-    private static Vector3 ToVector3(double[] value) =>
+    private static Coords ToCoords(double[] value) =>
         new((float)value[0], (float)value[1], (float)value[2]);
 }
 
 public readonly record struct MemoryCardIconBackgroundColor(byte R, byte G, byte B, byte A);
 
 public readonly record struct MemoryCardIconLighting(
-    Vector3 Ambient,
-    Vector3 LightDirection1,
-    Vector3 LightColor1,
-    Vector3 LightDirection2,
-    Vector3 LightColor2,
-    Vector3 LightDirection3,
-    Vector3 LightColor3);
+    Coords Ambient,
+    Coords LightDirection1,
+    Coords LightColor1,
+    Coords LightDirection2,
+    Coords LightColor2,
+    Coords LightDirection3,
+    Coords LightColor3);
+
+public readonly record struct Coords(float X, float Y, float Z);

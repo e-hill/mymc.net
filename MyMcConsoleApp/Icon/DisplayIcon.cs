@@ -201,6 +201,6 @@ public static class DisplayIcon
         Raylib.CloseWindow();
     }
 
-    private static void SetVec3(Shader shader, int loc, Vector3 value) =>
+    private static void SetVec3(Shader shader, int loc, Coords value) =>
         Raylib.SetShaderValue(shader, loc, value, ShaderUniformDataType.Vec3);
 }
