@@ -35,6 +35,10 @@ public class SuperblockProcessor(SuperblockData superblockData) : IProcessor
         ReadCardFlags(fs);
     }
 
+    public void WriteData(FileStream fs)
+    {
+    }
+
     private void ReadMagicString(FileStream fs)
     {
         Span<byte> buffer = new byte[28];

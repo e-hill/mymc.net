@@ -28,6 +28,10 @@ public class AllocatableClustersProcessor(AllocatableClustersData allocatableClu
         ReadDirectories(fs, _allocatableClustersData.Directories);
     }
 
+    public void WriteData(FileStream fs)
+    {
+    }
+
     private void ReadDirectories(FileStream fs, List<DirectoryEntry> directories)
     {
         foreach (var dir in directories)

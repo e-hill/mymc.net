@@ -2,6 +2,10 @@ namespace MyMc.Models;
 
 public sealed class MemoryCardSave
 {
+    public MemoryCardSave()
+    {
+    }
+
     internal MemoryCardSave(DirectoryEntry directory)
     {
         DirectoryName = directory.Name;
@@ -16,15 +20,15 @@ public sealed class MemoryCardSave
             : null;
         Files = directory.Name == "." || directory.Name == ".."
             ? []
-            : Array.AsReadOnly(CreateFiles(directory).ToArray());
+            : CreateFiles(directory).ToList();
     }
 
-    public string DirectoryName { get; }
-    public string Title { get; }
-    public DateTimeOffset CreationTime { get; }
-    public DateTimeOffset ModifiedTime { get; }
-    public MemoryCardSaveIcon? Icon { get; }
-    public IReadOnlyList<MemoryCardSaveFile> Files { get; }
+    public string DirectoryName { get; set; } = "";
+    public string Title { get; set; } = "";
+    public DateTimeOffset CreationTime { get; set; }
+    public DateTimeOffset ModifiedTime { get; set; }
+    public MemoryCardSaveIcon? Icon { get; set; }
+    public List<MemoryCardSaveFile> Files { get; set; } = [];
 
     private static IEnumerable<MemoryCardSaveFile> CreateFiles(DirectoryEntry directory, string parentPath = "")
     {

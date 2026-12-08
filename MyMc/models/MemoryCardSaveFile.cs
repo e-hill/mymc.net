@@ -2,6 +2,10 @@ namespace MyMc.Models;
 
 public sealed class MemoryCardSaveFile
 {
+    public MemoryCardSaveFile()
+    {
+    }
+
     internal MemoryCardSaveFile(
         string name,
         string relativePath,
@@ -18,10 +22,10 @@ public sealed class MemoryCardSaveFile
         Data = new ReadOnlyMemory<byte>(data);
     }
 
-    public string Name { get; }
-    public string RelativePath { get; }
-    public uint Length { get; }
-    public DateTimeOffset CreationTime { get; }
-    public DateTimeOffset ModifiedTime { get; }
-    public ReadOnlyMemory<byte> Data { get; }
+    public string Name { get; set; } = "";
+    public string RelativePath { get; set; } = "";
+    public uint Length { get; set; }
+    public DateTimeOffset CreationTime { get; set; }
+    public DateTimeOffset ModifiedTime { get; set; }
+    public ReadOnlyMemory<byte> Data { get; set; }
 }

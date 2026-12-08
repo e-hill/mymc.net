@@ -34,6 +34,11 @@ public class FatTableProcessor(FatTableData fatTableData, IndirectFatTableData i
                     index++;
                 }
             }
+
         }
+    }
+
+    public void WriteData(FileStream fs)
+    {
     }
 }

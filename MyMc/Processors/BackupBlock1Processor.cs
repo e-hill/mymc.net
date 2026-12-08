@@ -9,4 +9,8 @@ public class BackupBlock1Processor(BackupBlockData backupBlockData) : IProcessor
     public void ReadData(FileStream fs)
     {
     }
+
+    public void WriteData(FileStream fs)
+    {
+    }
 }

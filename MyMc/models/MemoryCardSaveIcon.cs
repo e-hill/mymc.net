@@ -2,6 +2,10 @@ namespace MyMc.Models;
 
 public sealed class MemoryCardSaveIcon
 {
+    public MemoryCardSaveIcon()
+    {
+    }
+
     internal MemoryCardSaveIcon(IconFile iconFile, IconSys iconSys)
     {
         Name = iconSys.IconFileNormal;
@@ -35,20 +39,20 @@ public sealed class MemoryCardSaveIcon
             ToCoords(iconSys.LightColor3));
     }
 
-    public string Name { get; }
-    public uint VertexCount { get; }
-    public uint AnimationShapes { get; }
-    public IReadOnlyList<ReadOnlyMemory<double>> Positions { get; }
-    public ReadOnlyMemory<double> Normals { get; }
-    public ReadOnlyMemory<double> Uvs { get; }
-    public ReadOnlyMemory<byte> VertexColors { get; }
-    public ReadOnlyMemory<byte>? Texture { get; }
-    public uint FrameLength { get; }
-    public float AnimationSpeed { get; }
-    public uint PlayOffset { get; }
-    public uint FrameCount { get; }
-    public MemoryCardIconBackgroundColor BackgroundColor { get; }
-    public MemoryCardIconLighting Lighting { get; }
+    public string Name { get; set; } = "";
+    public uint VertexCount { get; set; }
+    public uint AnimationShapes { get; set; }
+    public IReadOnlyList<ReadOnlyMemory<double>> Positions { get; set; } = [];
+    public ReadOnlyMemory<double> Normals { get; set; }
+    public ReadOnlyMemory<double> Uvs { get; set; }
+    public ReadOnlyMemory<byte> VertexColors { get; set; }
+    public ReadOnlyMemory<byte>? Texture { get; set; }
+    public uint FrameLength { get; set; }
+    public float AnimationSpeed { get; set; }
+    public uint PlayOffset { get; set; }
+    public uint FrameCount { get; set; }
+    public MemoryCardIconBackgroundColor BackgroundColor { get; set; }
+    public MemoryCardIconLighting Lighting { get; set; }
 
     private static Coords ToCoords(double[] value) =>
         new((float)value[0], (float)value[1], (float)value[2]);

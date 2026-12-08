@@ -1,20 +1,24 @@
-using System.Collections.Immutable;
 using System.Text;
 
 namespace MyMc.Models;
 
 public sealed class MemoryCard
 {
+    public MemoryCard()
+    {
+        Storage = new MemoryCardStorageStatistics(0, 0, 0, 0, 0, 0);
+    }
+
     internal MemoryCard(MemoryCardData data)
     {
         Saves = data.AllocatableClusters.Directories
             .Where(directory => directory.Name != "." && directory.Name != "..")
             .Select(directory => new MemoryCardSave(directory))
-            .ToImmutableArray();
+            .ToList();
         Storage = CreateStorageStatistics(data);
     }
 
-    public IReadOnlyList<MemoryCardSave> Saves { get; }
+    public List<MemoryCardSave> Saves { get; set; } = [];
     public MemoryCardStorageStatistics Storage { get; }
 
     public override string ToString()

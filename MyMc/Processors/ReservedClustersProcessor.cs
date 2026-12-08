@@ -9,4 +9,8 @@ public class ReservedClustersProcessor(ReservedClustersData reservedClustersData
     public void ReadData(FileStream fs)
     {
     }
+
+    public void WriteData(FileStream fs)
+    {
+    }
 }

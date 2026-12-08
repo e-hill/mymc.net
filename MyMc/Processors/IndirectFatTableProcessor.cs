@@ -22,5 +22,10 @@ public class IndirectFatTableProcessor(IndirectFatTableData indirectFatTableData
                 _indirectFatTableData.FATClusters.Add(fc);
             }
         }
+
+    }
+
+    public void WriteData(FileStream fs)
+    {
     }
 }
