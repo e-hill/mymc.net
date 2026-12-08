@@ -29,7 +29,7 @@ public sealed class MemoryCardOperationsIntegrationTests
             firstSave.Files.Add(CreateFile(
                 "NEW.DAT",
                 "SAVE_A/NESTED/NEW.DAT",
-                new byte[] { 0, 1, 0, 255 },
+                [0, 1, 0, 255],
                 new DateTimeOffset(2022, 3, 4, 5, 6, 8, TimeSpan.Zero)));
             WriteAndAssertRoundTrip(card, cardPath);
 
@@ -41,7 +41,7 @@ public sealed class MemoryCardOperationsIntegrationTests
                 [CreateFile(
                     "CONFIG.SYS",
                     "SAVE_C/CONFIG.SYS",
-                    new byte[] { 0x10, 0x20, 0x30 },
+                    [0x10, 0x20, 0x30],
                     new DateTimeOffset(2021, 7, 8, 9, 10, 12, TimeSpan.Zero))]));
             WriteAndAssertRoundTrip(card, cardPath);
 
@@ -140,7 +140,7 @@ public sealed class MemoryCardOperationsIntegrationTests
                         CreateFile(
                             "DATA.BIN",
                             "SAVE_A/DATA.BIN",
-                            new byte[] { 0, 1, 2, 255 },
+                            [0, 1, 2, 255],
                             new DateTimeOffset(2020, 1, 2, 3, 4, 6, TimeSpan.Zero)),
                         CreateFile(
                             "EMPTY.DAT",
@@ -157,7 +157,7 @@ public sealed class MemoryCardOperationsIntegrationTests
                         CreateFile(
                             "STATE.BIN",
                             "SAVE_B/SUBDIR/STATE.BIN",
-                            new byte[] { 0xAA, 0x55, 0x00, 0xFF, 0x7F },
+                            [0xAA, 0x55, 0x00, 0xFF, 0x7F],
                             new DateTimeOffset(2021, 6, 7, 8, 9, 10, TimeSpan.Zero))
                     ])
             ]
@@ -169,7 +169,7 @@ public sealed class MemoryCardOperationsIntegrationTests
             Name = "icon.icn",
             VertexCount = 3,
             AnimationShapes = 1,
-            Positions = [new ReadOnlyMemory<double>(new double[] { 0, 1, 2, 3, 4, 5, 6, 7, 8 })],
+            Positions = [new ReadOnlyMemory<double>([0, 1, 2, 3, 4, 5, 6, 7, 8])],
             Normals = new double[] { 0, 0, 1, 0, 1, 0, 1, 0, 0 },
             Uvs = new double[] { 0, 0, 1, 0, 0, 1 },
             VertexColors = new byte[] { 255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255 },

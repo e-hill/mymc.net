@@ -1,4 +1,5 @@
 ﻿using MyMc.Models;
+using MyMc.Mappers;
 using MyMc.Services;
 
 namespace MyMc;
@@ -8,7 +9,7 @@ public class MemoryCardOperations
     public static MemoryCard Read(FileStream inStream)
     {
         VerifyHostArchitecture();
-        return new MemoryCard(ReadData(inStream));
+        return MemoryCardMapper.Map(ReadData(inStream));
     }
 
     public static MemoryCard Write(FileStream outStream, MemoryCard memoryCard)
@@ -31,7 +32,7 @@ public class MemoryCardOperations
 
         outStream.Flush();
 
-        return new MemoryCard(ReadData(outStream));
+        return MemoryCardMapper.Map(ReadData(outStream));
     }
 
     private static MemoryCardData ReadData(FileStream fs)

@@ -9,13 +9,9 @@ public sealed class MemoryCard
         Storage = new MemoryCardStorageStatistics(0, 0, 0, 0, 0, 0);
     }
 
-    internal MemoryCard(MemoryCardData data)
+    internal MemoryCard(MemoryCardStorageStatistics storage)
     {
-        Saves = data.AllocatableClusters.Directories
-            .Where(directory => directory.Name != "." && directory.Name != "..")
-            .Select(directory => new MemoryCardSave(directory))
-            .ToList();
-        Storage = CreateStorageStatistics(data);
+        Storage = storage;
     }
 
     public List<MemoryCardSave> Saves { get; set; } = [];
@@ -30,22 +26,4 @@ public sealed class MemoryCard
         return builder.ToString();
     }
 
-    private static MemoryCardStorageStatistics CreateStorageStatistics(MemoryCardData data)
-    {
-        var clusterCapacity = Math.Min(data.Superblock.AllocEnd, (uint)data.FatTable.Entries.Count);
-        var usedClusters = data.FatTable.Entries.Count(entry =>
-            entry.Key >= 0 &&
-            (uint)entry.Key < clusterCapacity &&
-            entry.Value.Flag != FatTableFlag.FREE);
-        var freeClusters = (int)clusterCapacity - usedClusters;
-        var bytesPerCluster = (long)data.Superblock.PageDataLengthInBytes * data.Superblock.PagesPerCluster;
-
-        return new MemoryCardStorageStatistics(
-            (uint)clusterCapacity,
-            (uint)usedClusters,
-            (uint)freeClusters,
-            clusterCapacity * bytesPerCluster,
-            usedClusters * bytesPerCluster,
-            freeClusters * bytesPerCluster);
-    }
 }
