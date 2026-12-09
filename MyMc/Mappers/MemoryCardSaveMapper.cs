@@ -1,5 +1,6 @@
 using Mapster;
 using MyMc.Models;
+using MyMc.Serializers;
 
 namespace MyMc.Mappers;
 
@@ -28,7 +29,10 @@ internal static class MemoryCardSaveMapper
                 memoryCardSave => memoryCardSave.Files,
                 directory => directory.Name == "." || directory.Name == ".."
                     ? new List<MemoryCardSaveFile>()
-                    : CreateFiles(directory).ToList());
+                    : CreateFiles(directory).ToList())
+            .Map(
+                memoryCardSave => memoryCardSave.Manifest,
+                directory => EntryManifestSerializer.SerializeDirectory(directory));
     }
 
     public static MemoryCardSave Map(DirectoryEntry directory) =>
@@ -48,7 +52,8 @@ internal static class MemoryCardSaveMapper
                 file.Length,
                 file.CreationTime,
                 file.ModifiedTime,
-                contents);
+                contents,
+                EntryManifestSerializer.SerializeFile(file));
         }
 
         foreach (var nestedDirectory in directory.Directories)

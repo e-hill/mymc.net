@@ -12,5 +12,5 @@ public sealed class MemoryCardSave
     public DateTimeOffset ModifiedTime { get; set; }
     public MemoryCardSaveIcon? Icon { get; set; }
     public List<MemoryCardSaveFile> Files { get; set; } = [];
-
+    public string Manifest { get; set; } = "";
 }

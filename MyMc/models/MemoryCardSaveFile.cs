@@ -12,7 +12,8 @@ public sealed class MemoryCardSaveFile
         uint length,
         DateTimeOffset creationTime,
         DateTimeOffset modifiedTime,
-        byte[] data)
+        byte[] data,
+        string manifest)
     {
         Name = name;
         RelativePath = relativePath;
@@ -20,6 +21,7 @@ public sealed class MemoryCardSaveFile
         CreationTime = creationTime;
         ModifiedTime = modifiedTime;
         Data = new ReadOnlyMemory<byte>(data);
+        Manifest = manifest;
     }
 
     public string Name { get; set; } = "";
@@ -28,4 +30,5 @@ public sealed class MemoryCardSaveFile
     public DateTimeOffset CreationTime { get; set; }
     public DateTimeOffset ModifiedTime { get; set; }
     public ReadOnlyMemory<byte> Data { get; set; }
+    public string Manifest { get; set; } = "";
 }
