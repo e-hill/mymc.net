@@ -62,8 +62,6 @@ public class AllocatableClustersProcessor(AllocatableClustersData allocatableClu
                 var fat = _fatTableData.Entries[currentCluster];
                 currentCluster = fat.Flag == FatTableFlag.NEXT_CLUSTER ? fat.NextCluster : -1;
             }
-
-            ReadDirectories(fs, dir.Directories);
         }
     }
 
@@ -99,7 +97,8 @@ public class AllocatableClustersProcessor(AllocatableClustersData allocatableClu
         else if (mode.HasFlag(DirectoryEntryMode.DF_DIRECTORY))
         {
             var directoryEntry = EntrySubProcessor.ReadDirectory(fs);
-            directory.Directories.Add(directoryEntry);
+            if (directoryEntry.Name != "." && directoryEntry.Name != "..")
+                throw new InvalidOperationException("Unable to read memory card save with nested directories.");
         }
         else
         {

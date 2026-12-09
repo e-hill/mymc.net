@@ -38,6 +38,32 @@ internal static class MemoryCardSaveMapper
     public static MemoryCardSave Map(DirectoryEntry directory) =>
         directory.Adapt<MemoryCardSave>(Configuration);
 
+    public static DirectoryEntry Map(MemoryCardSave memoryCardSave)
+    {
+        var metadata = EntryManifestSerializer.DeserializeDirectory(memoryCardSave.Manifest);
+        var directory = new DirectoryEntry
+        {
+            Name = string.IsNullOrEmpty(memoryCardSave.DirectoryName)
+                ? metadata.Name
+                : memoryCardSave.DirectoryName,
+            Length = metadata.Length,
+            CreationTime = memoryCardSave.CreationTime == default
+                ? metadata.CreationTime
+                : memoryCardSave.CreationTime,
+            Cluster = metadata.Cluster,
+            DirEntry = metadata.DirEntry,
+            ModifiedTime = memoryCardSave.ModifiedTime == default
+                ? metadata.ModifiedTime
+                : memoryCardSave.ModifiedTime,
+            Attribute = metadata.Attribute
+        };
+
+        foreach (var file in memoryCardSave.Files)
+            directory.Files.Add(MemoryCardSaveFileMapper.Map(file));
+
+        return directory;
+    }
+
     private static IEnumerable<MemoryCardSaveFile> CreateFiles(DirectoryEntry directory, string parentPath = "")
     {
         var directoryPath = parentPath.Length == 0 ? directory.Name : $"{parentPath}/{directory.Name}";
@@ -55,11 +81,5 @@ internal static class MemoryCardSaveMapper
                 contents,
                 EntryManifestSerializer.SerializeFile(file));
         }
-
-        foreach (var nestedDirectory in directory.Directories)
-            foreach (var nestedFile in CreateFiles(nestedDirectory, directoryPath))
-            {
-                yield return nestedFile;
-            }
     }
 }
