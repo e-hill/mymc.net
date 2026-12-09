@@ -4,7 +4,7 @@ namespace MyMc.Processors;
 
 public class IconFileProcessor
 {
-    public IconFile? ReadData(byte[] bytes)
+    public static IconFile ReadData(byte[] bytes)
     {
         var magic = BitConverter.ToUInt32(bytes.AsSpan(0, 4));
         var animationShapes = BitConverter.ToUInt32(bytes.AsSpan(4, 4));
@@ -16,14 +16,14 @@ public class IconFileProcessor
             throw new Exception("Sony *.ico File Not Formatted");
         }
 
-        if (animationShapes == 0 || vertexCount == 0) return null;
-        if (vertexCount % 3 != 0) return null;
+        if (animationShapes == 0 || vertexCount == 0) throw new FormatException("Icon file cannot be read as animation and vertex counts are invalid.");
+        if (vertexCount % 3 != 0) throw new FormatException("Icon file cannot be read as it contains an invalid number of vertices.");
 
         var offset = 20;
 
         var scale = 1.0 / IconFile.FixedPointFactor;
         var needed = vertexCount * (animationShapes * 8 + 8 + 4 + 4);
-        if (offset + needed > bytes.Length) return null;
+        if (offset + needed > bytes.Length) throw new FormatException("Icon file cannot be read as file is incomplete or missing data.");
 
         var posArrays = new double[animationShapes][];
 
@@ -75,7 +75,7 @@ public class IconFileProcessor
         }
 
         // --- Animation header (uint32 + uint32 + float32 + uint32 + uint32 = 20 bytes) ---
-        if (offset + 20 > bytes.Length) return null;
+        if (offset + 20 > bytes.Length) throw new FormatException("Icon file cannot be read as file is incomplete or missing data.");
 
         var animMagic = BitConverter.ToUInt32(bytes.AsSpan(offset, 4));
         var frameLength = BitConverter.ToUInt32(bytes.AsSpan(offset + 4, 4));
@@ -84,12 +84,12 @@ public class IconFileProcessor
         var frameCount = BitConverter.ToUInt32(bytes.AsSpan(offset + 16, 4));
         offset += 20;
 
-        if (animMagic != 0x01) return null;
+        if (animMagic != 0x01) throw new FormatException("Icon file cannot be read as animation frame data is incorrectly formatted.");
 
         // Skip frame key data (frame_count frames, each with 4×uint32 header + (key_count-1)×2×float32)
         for (int f = 0; f < frameCount; f++)
         {
-            if (offset + 16 > bytes.Length) return null;
+            if (offset + 16 > bytes.Length) throw new FormatException("Icon file cannot be read as file is incomplete or missing data.");
             var keyCount = BitConverter.ToUInt32(bytes.AsSpan(offset + 4, 4));
             offset += 16; // 4 × uint32 frame_data
             offset += ((int)keyCount - 1) * 8; // (key_count-1) × 2×float32

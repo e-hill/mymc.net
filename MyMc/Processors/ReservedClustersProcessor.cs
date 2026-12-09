@@ -6,11 +6,11 @@ public class ReservedClustersProcessor(ReservedClustersData reservedClustersData
 {
     private readonly ReservedClustersData _reservedClustersData = reservedClustersData;
 
-    public void ReadData(FileStream fs)
+    public void ReadData(Stream stream)
     {
     }
 
-    public void WriteData(FileStream fs)
+    public void WriteData(Stream stream)
     {
     }
 }

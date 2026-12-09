@@ -1,20 +1,20 @@
 namespace MyMc.Extensions;
 
-public static class FileStreamExtensions
+public static class StreamExtensions
 {
-    extension(FileStream fs)
+    extension(Stream stream)
     {
         public Span<byte> ReadWord()
         {
             Span<byte> buffer = new byte[ByteLengths.Word];
-            fs.ReadExactly(buffer);
+            stream.ReadExactly(buffer);
             return buffer;
         }
 
         public Span<byte> ReadHalf()
         {
             Span<byte> buffer = new byte[ByteLengths.Half];
-            fs.ReadExactly(buffer);
+            stream.ReadExactly(buffer);
             return buffer;
         }
     }

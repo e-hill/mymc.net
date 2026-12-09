@@ -9,17 +9,17 @@ public class FatTableProcessor(FatTableData fatTableData, IndirectFatTableData i
     private readonly IndirectFatTableData _indirectFatTableData = indirectFatTableData;
     private readonly SuperblockData _superblockData = superblockData;
 
-    public void ReadData(FileStream fs)
+    public void ReadData(Stream stream)
     {
         var index = 0;
 
         foreach (var fc in _indirectFatTableData.FATClusters)
         {
-            fs.Seek(fc * _superblockData.ClusterLengthInBytes, SeekOrigin.Begin);
+            stream.Seek(fc * _superblockData.ClusterLengthInBytes, SeekOrigin.Begin);
             for (int i = 0; i < _superblockData.PagesPerCluster; i++)
             {
                 Span<byte> buffer = new byte[_superblockData.PageLengthInBytes];
-                fs.ReadExactly(buffer);
+                stream.ReadExactly(buffer);
 
                 // loop through each entry on the page, skipping the spare area
                 for (int j = 0; j < buffer.Length - 16; j += ByteLengths.Word)
@@ -38,7 +38,7 @@ public class FatTableProcessor(FatTableData fatTableData, IndirectFatTableData i
         }
     }
 
-    public void WriteData(FileStream fs)
+    public void WriteData(Stream stream)
     {
     }
 }

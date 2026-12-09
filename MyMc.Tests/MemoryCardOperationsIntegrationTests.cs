@@ -1,3 +1,4 @@
+using System.Text.Json;
 using MyMc.Models;
 using Xunit;
 
@@ -58,11 +59,14 @@ public sealed class MemoryCardOperationsIntegrationTests
 
     private static void WriteAndAssertRoundTrip(MemoryCard expected, string cardPath)
     {
-        using (var output = new FileStream(cardPath, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
-            MemoryCardOperations.Write(output, expected);
+        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(expected);
 
-        using var input = File.OpenRead(cardPath);
-        var actual = MemoryCardOperations.Read(input);
+        using (var input = new MemoryStream(bytes))
+        using (var output = new FileStream(cardPath, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+            MemoryCardOperations.Write(input, output);
+
+        using var newCard = File.OpenRead(cardPath);
+        var actual = MemoryCardOperations.Read(newCard);
         AssertCardsEqual(expected, actual);
     }
 

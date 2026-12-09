@@ -1,5 +1,6 @@
 using Mapster;
 using MyMc.Models;
+using MyMc.Processors;
 using MyMc.Serializers;
 
 namespace MyMc.Mappers;
@@ -13,26 +14,32 @@ internal static class MemoryCardSaveMapper
         Configuration.NewConfig<DirectoryEntry, MemoryCardSave>()
             .Map(memoryCardSave => memoryCardSave.DirectoryName, directory => directory.Name)
             .Map(
-                memoryCardSave => memoryCardSave.Title,
-                directory => directory.IconSys == null
-                    ? ""
-                    : string.Join(
-                        Environment.NewLine,
-                        new[] { directory.IconSys.Title.Part1, directory.IconSys.Title.Part2 }
-                            .Where(part => !string.IsNullOrWhiteSpace(part))))
-            .Map(
-                memoryCardSave => memoryCardSave.Icon,
-                directory => directory.IconFile != null && directory.IconSys != null
-                    ? MemoryCardSaveIconMapper.Map(directory.IconFile, directory.IconSys)
-                    : null)
-            .Map(
                 memoryCardSave => memoryCardSave.Files,
                 directory => directory.Name == "." || directory.Name == ".."
                     ? new List<MemoryCardSaveFile>()
                     : CreateFiles(directory).ToList())
             .Map(
                 memoryCardSave => memoryCardSave.Manifest,
-                directory => EntryManifestSerializer.SerializeDirectory(directory));
+                directory => EntryManifestSerializer.SerializeDirectory(directory))
+            .AfterMapping((source, dest) =>
+            {
+                // Process the files in the directory
+                var iconSysFile = source.Files.FirstOrDefault(x => x.Name == IconSys.FileName);
+                if (iconSysFile != null)
+                {
+                    var iconSys = IconSysProcessor.ReadData([.. iconSysFile.Data]);
+                    var iconFileFile = source.Files.FirstOrDefault(x => x.Name == iconSys.IconFileNormal);
+                    if (iconFileFile != null)
+                    {
+                        var iconFile = IconFileProcessor.ReadData([.. iconFileFile.Data]);
+                        dest.Title = string.Join(
+                            Environment.NewLine,
+                            new[] { iconSys.Title.Part1, iconSys.Title.Part2 }
+                                .Where(part => !string.IsNullOrWhiteSpace(part)));
+                        dest.Icon = MemoryCardSaveIconMapper.Map(iconFile, iconSys);
+                    }
+                }
+            });
     }
 
     public static MemoryCardSave Map(DirectoryEntry directory) =>

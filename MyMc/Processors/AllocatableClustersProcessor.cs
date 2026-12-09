@@ -11,24 +11,24 @@ public class AllocatableClustersProcessor(AllocatableClustersData allocatableClu
     private readonly FatTableData _fatTableData = fatTableData;
     private readonly SuperblockData _superblockData = superblockData;
 
-    public void ReadData(FileStream fs)
+    public void ReadData(Stream stream)
     {
         int currentCluster = 0;
         while (currentCluster >= 0)
         {
             for (int i = 0; i < _superblockData.PagesPerCluster; i++)
             {
-                ReadEntry(fs, currentCluster, i);
+                ReadEntry(stream, currentCluster, i);
             }
 
             var fat = _fatTableData.Entries[currentCluster];
             currentCluster = fat.Flag == FatTableFlag.NEXT_CLUSTER ? fat.NextCluster : -1;
         }
 
-        ReadDirectories(fs, _allocatableClustersData.Directories);
+        ReadDirectories(stream, _allocatableClustersData.Directories);
     }
 
-    public void WriteData(FileStream fs)
+    public void WriteData(Stream stream)
     {
     }
 
@@ -46,7 +46,7 @@ public class AllocatableClustersProcessor(AllocatableClustersData allocatableClu
         }
     }
 
-    private void ReadDirectories(FileStream fs, List<DirectoryEntry> directories)
+    private void ReadDirectories(Stream stream, List<DirectoryEntry> directories)
     {
         foreach (var dir in directories)
         {
@@ -56,7 +56,7 @@ public class AllocatableClustersProcessor(AllocatableClustersData allocatableClu
             {
                 for (int i = 0; i < _superblockData.PagesPerCluster; i++)
                 {
-                    ReadEntry(fs, currentCluster, i, dir);
+                    ReadEntry(stream, currentCluster, i, dir);
                 }
 
                 var fat = _fatTableData.Entries[currentCluster];
@@ -65,57 +65,57 @@ public class AllocatableClustersProcessor(AllocatableClustersData allocatableClu
         }
     }
 
-    private void ReadEntry(FileStream fs, int cluster, int page)
+    private void ReadEntry(Stream stream, int cluster, int page)
     {
         var clusterOffset = (_superblockData.AllocOffset + cluster) * _superblockData.ClusterLengthInBytes;
         var pageOffset = _superblockData.PageLengthInBytes * page;
         var position = clusterOffset + pageOffset;
 
-        fs.Seek(position, SeekOrigin.Begin);
+        stream.Seek(position, SeekOrigin.Begin);
 
-        var mode = ReadMode(fs);
+        var mode = ReadMode(stream);
 
         if (mode == DirectoryEntryMode.INVALID) return;
         else if (mode.HasFlag(DirectoryEntryMode.DF_DIRECTORY))
         {
-            var directoryEntry = EntrySubProcessor.ReadDirectory(fs);
+            var directoryEntry = EntrySubProcessor.ReadDirectory(stream);
             _allocatableClustersData.Directories.Add(directoryEntry);
         }
     }
 
-    private void ReadEntry(FileStream fs, int cluster, int page, DirectoryEntry directory)
+    private void ReadEntry(Stream stream, int cluster, int page, DirectoryEntry directory)
     {
         var clusterOffset = (_superblockData.AllocOffset + cluster) * _superblockData.ClusterLengthInBytes;
         var pageOffset = _superblockData.PageLengthInBytes * page;
         var position = clusterOffset + pageOffset;
 
-        fs.Seek(position, SeekOrigin.Begin);
+        stream.Seek(position, SeekOrigin.Begin);
 
-        var mode = ReadMode(fs);
+        var mode = ReadMode(stream);
 
         if (mode == DirectoryEntryMode.INVALID) return;
         else if (mode.HasFlag(DirectoryEntryMode.DF_DIRECTORY))
         {
-            var directoryEntry = EntrySubProcessor.ReadDirectory(fs);
+            var directoryEntry = EntrySubProcessor.ReadDirectory(stream);
             if (directoryEntry.Name != "." && directoryEntry.Name != "..")
                 throw new InvalidOperationException("Unable to read memory card save with nested directories.");
         }
         else
         {
-            var fileEntry = EntrySubProcessor.ReadFile(fs);
+            var fileEntry = EntrySubProcessor.ReadFile(stream);
             var fileCluster = (int)fileEntry.Cluster;
 
             while (fileCluster >= 0)
             {
                 var fileClusterOffset = (_superblockData.AllocOffset + fileCluster) * _superblockData.ClusterLengthInBytes;
-                fs.Seek(fileClusterOffset, SeekOrigin.Begin);
+                stream.Seek(fileClusterOffset, SeekOrigin.Begin);
 
                 for (int i = 0; i < _superblockData.PagesPerCluster; i++)
                 {
                     Span<byte> buffer = new byte[_superblockData.PageDataLengthInBytes];
-                    fs.ReadExactly(buffer);
+                    stream.ReadExactly(buffer);
                     fileEntry.Data.AddRange(buffer);
-                    fs.Seek(_superblockData.PageSpareAreaLengthInBytes, SeekOrigin.Current);
+                    stream.Seek(_superblockData.PageSpareAreaLengthInBytes, SeekOrigin.Current);
                 }
 
                 var fat = _fatTableData.Entries[fileCluster];
@@ -126,24 +126,11 @@ public class AllocatableClustersProcessor(AllocatableClustersData allocatableClu
             fileEntry.Data.RemoveRange(eofIndex, fileEntry.Data.Count - eofIndex);
             directory.Files.Add(fileEntry);
         }
-
-        // Process the files in the directory
-        var iconSys = directory.Files.FirstOrDefault(x => x.Name == IconSys.FileName);
-        if (iconSys != null)
-        {
-            directory.IconSys = new IconSysProcessor().ReadData([.. iconSys.Data]);
-
-            var iconFile = directory.Files.FirstOrDefault(x => x.Name == directory.IconSys.IconFileNormal);
-            if (iconFile != null)
-            {
-                directory.IconFile = new IconFileProcessor().ReadData([.. iconFile.Data]);
-            }
-        }
     }
 
-    private static DirectoryEntryMode ReadMode(FileStream fs)
+    private static DirectoryEntryMode ReadMode(Stream stream)
     {
-        var modeBuffer = fs.ReadWord();
+        var modeBuffer = stream.ReadWord();
         return (DirectoryEntryMode)BitConverter.ToUInt32(modeBuffer);
     }
 }

@@ -8,15 +8,15 @@ public class IndirectFatTableProcessor(IndirectFatTableData indirectFatTableData
     private readonly IndirectFatTableData _indirectFatTableData = indirectFatTableData;
     private readonly SuperblockData _superblockData = superblockData;
 
-    public void ReadData(FileStream fs)
+    public void ReadData(Stream stream)
     {
         foreach (var ifc in _superblockData.IndirectFATClusters)
         {
-            fs.Seek(ifc * _superblockData.ClusterLengthInBytes, SeekOrigin.Begin);
+            stream.Seek(ifc * _superblockData.ClusterLengthInBytes, SeekOrigin.Begin);
 
             while (true)
             {
-                var buffer = fs.ReadWord();
+                var buffer = stream.ReadWord();
                 var fc = BitConverter.ToUInt32(buffer);
                 if (fc == 0xFFFFFFFF) break;
                 _indirectFatTableData.FATClusters.Add(fc);
@@ -25,7 +25,7 @@ public class IndirectFatTableProcessor(IndirectFatTableData indirectFatTableData
 
     }
 
-    public void WriteData(FileStream fs)
+    public void WriteData(Stream stream)
     {
     }
 }

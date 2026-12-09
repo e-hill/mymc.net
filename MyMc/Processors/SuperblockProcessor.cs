@@ -8,41 +8,41 @@ public class SuperblockProcessor(SuperblockData superblockData) : IProcessor
 {
     private readonly SuperblockData _superblockData = superblockData;
 
-    public void ReadData(FileStream fs)
+    public void ReadData(Stream stream)
     {
-        ReadMagicString(fs);
-        ReadVersion(fs);
-        ReadPageLength(fs);
-        ReadPagesPerCluster(fs);
-        ReadPagesPerBlock(fs);
+        ReadMagicString(stream);
+        ReadVersion(stream);
+        ReadPageLength(stream);
+        ReadPagesPerCluster(stream);
+        ReadPagesPerBlock(stream);
 
         // advance past unused bytes
-        fs.Seek(ByteLengths.Half, SeekOrigin.Current);
+        stream.Seek(ByteLengths.Half, SeekOrigin.Current);
 
-        ReadClustersPerCard(fs);
-        ReadAllocOffset(fs);
-        ReadAllocEnd(fs);
-        ReadRootDirCluster(fs);
-        ReadBackupBlock1(fs);
-        ReadBackupBlock2(fs);
+        ReadClustersPerCard(stream);
+        ReadAllocOffset(stream);
+        ReadAllocEnd(stream);
+        ReadRootDirCluster(stream);
+        ReadBackupBlock1(stream);
+        ReadBackupBlock2(stream);
 
         // advance past additional unused bytes
-        fs.Seek(8, SeekOrigin.Current);
+        stream.Seek(8, SeekOrigin.Current);
 
-        ReadIfcList(fs);
-        ReadBadBlockList(fs);
-        ReadCardType(fs);
-        ReadCardFlags(fs);
+        ReadIfcList(stream);
+        ReadBadBlockList(stream);
+        ReadCardType(stream);
+        ReadCardFlags(stream);
     }
 
-    public void WriteData(FileStream fs)
+    public void WriteData(Stream stream)
     {
     }
 
-    private void ReadMagicString(FileStream fs)
+    private void ReadMagicString(Stream stream)
     {
         Span<byte> buffer = new byte[28];
-        fs.ReadExactly(buffer);
+        stream.ReadExactly(buffer);
 
         var magicString = Encoding.ASCII.GetString(buffer);
         if (magicString != "Sony PS2 Memory Card Format ")
@@ -53,74 +53,74 @@ public class SuperblockProcessor(SuperblockData superblockData) : IProcessor
         _superblockData.Magic = magicString;
     }
 
-    private void ReadVersion(FileStream fs)
+    private void ReadVersion(Stream stream)
     {
         Span<byte> buffer = new byte[12];
-        fs.ReadExactly(buffer);
+        stream.ReadExactly(buffer);
 
         var version = Encoding.ASCII.GetString(buffer);
         _superblockData.Version = version;
     }
 
-    private void ReadPageLength(FileStream fs)
+    private void ReadPageLength(Stream stream)
     {
-        var buffer = fs.ReadHalf();
+        var buffer = stream.ReadHalf();
         _superblockData.PageDataLengthInBytes = BitConverter.ToUInt16(buffer);
     }
 
-    private void ReadPagesPerCluster(FileStream fs)
+    private void ReadPagesPerCluster(Stream stream)
     {
-        var buffer = fs.ReadHalf();
+        var buffer = stream.ReadHalf();
         _superblockData.PagesPerCluster = BitConverter.ToUInt16(buffer);
     }
 
-    private void ReadPagesPerBlock(FileStream fs)
+    private void ReadPagesPerBlock(Stream stream)
     {
-        var buffer = fs.ReadHalf();
+        var buffer = stream.ReadHalf();
         _superblockData.PagesPerBlock = BitConverter.ToUInt16(buffer);
     }
 
-    private void ReadClustersPerCard(FileStream fs)
+    private void ReadClustersPerCard(Stream stream)
     {
-        var buffer = fs.ReadWord();
+        var buffer = stream.ReadWord();
         _superblockData.TotalClusters = BitConverter.ToUInt32(buffer);
     }
 
-    private void ReadAllocOffset(FileStream fs)
+    private void ReadAllocOffset(Stream stream)
     {
-        var buffer = fs.ReadWord();
+        var buffer = stream.ReadWord();
         _superblockData.AllocOffset = BitConverter.ToUInt32(buffer);
     }
 
-    private void ReadAllocEnd(FileStream fs)
+    private void ReadAllocEnd(Stream stream)
     {
-        var buffer = fs.ReadWord();
+        var buffer = stream.ReadWord();
         _superblockData.AllocEnd = BitConverter.ToUInt32(buffer);
     }
 
-    private void ReadRootDirCluster(FileStream fs)
+    private void ReadRootDirCluster(Stream stream)
     {
-        var buffer = fs.ReadWord();
+        var buffer = stream.ReadWord();
         _superblockData.RootDirCluster = BitConverter.ToUInt32(buffer);
     }
 
-    private void ReadBackupBlock1(FileStream fs)
+    private void ReadBackupBlock1(Stream stream)
     {
-        var buffer = fs.ReadWord();
+        var buffer = stream.ReadWord();
         _superblockData.BackupBlock1 = BitConverter.ToUInt32(buffer);
     }
 
-    private void ReadBackupBlock2(FileStream fs)
+    private void ReadBackupBlock2(Stream stream)
     {
-        var buffer = fs.ReadWord();
+        var buffer = stream.ReadWord();
         _superblockData.BackupBlock2 = BitConverter.ToUInt32(buffer);
     }
 
-    private void ReadIfcList(FileStream fs)
+    private void ReadIfcList(Stream stream)
     {
         for (int i = 0; i < 32; i++)
         {
-            var buffer = fs.ReadWord();
+            var buffer = stream.ReadWord();
             var ifc = BitConverter.ToUInt32(buffer);
 
             if (ifc > 0)
@@ -128,29 +128,29 @@ public class SuperblockProcessor(SuperblockData superblockData) : IProcessor
         }
     }
 
-    private void ReadBadBlockList(FileStream fs)
+    private void ReadBadBlockList(Stream stream)
     {
         for (int i = 0; i < 32; i++)
         {
-            var buffer = fs.ReadWord();
+            var buffer = stream.ReadWord();
             var badBlock = BitConverter.ToUInt32(buffer);
 
             if (badBlock < 255)
-                _superblockData.IndirectFATClusters.Add(badBlock);
+                _superblockData.BadBlockList.Add(badBlock);
         }
     }
 
-    private void ReadCardType(FileStream fs)
+    private void ReadCardType(Stream stream)
     {
         Span<byte> buffer = new byte[1];
-        fs.ReadExactly(buffer);
+        stream.ReadExactly(buffer);
         _superblockData.CardType = buffer[0];
     }
 
-    private void ReadCardFlags(FileStream fs)
+    private void ReadCardFlags(Stream stream)
     {
         Span<byte> buffer = new byte[1];
-        fs.ReadExactly(buffer);
+        stream.ReadExactly(buffer);
         _superblockData.CardFlags = buffer[0];
     }
 }

@@ -24,9 +24,9 @@ public class IconSysProcessor()
         [388, 64] // file icon delete
     ];
 
-    private readonly Encoding _shiftJis = Encoding.GetEncoding("shift-jis");
+    private static readonly Encoding _shiftJis = Encoding.GetEncoding("shift-jis");
 
-    public IconSys ReadData(byte[] bytes)
+    public static IconSys ReadData(byte[] bytes)
     {
         var magic = Encoding.ASCII.GetString(UnpackData(bytes, 0));
         if (magic != "PS2D")

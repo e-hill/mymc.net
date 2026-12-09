@@ -22,7 +22,7 @@ public class MemoryCardOperations
         var memoryCardData = ReadData(inStream);
 
         var acProcessor = new AllocatableClustersProcessor(memoryCardData.AllocatableClusters, memoryCardData.FatTable, memoryCardData.Superblock);
-        acProcessor.AddOrUpdateDirectory(null);
+        acProcessor.AddOrUpdateDirectory(new DirectoryEntry());
 
         var fatProcessor = new FatTableProcessor(memoryCardData.FatTable, memoryCardData.IndirectFatTable, memoryCardData.Superblock);
         fatProcessor.ReadData(inStream);
@@ -33,9 +33,15 @@ public class MemoryCardOperations
         return WriteData(outStream, memoryCardData);
     }
 
-    private static MemoryCardData ReadData(FileStream fs)
+    public static MemoryCard Write(Stream inStream, Stream outStream)
     {
-        fs.Seek(0, SeekOrigin.Begin);
+        var memoryCardData = ReadData(inStream);
+        return WriteData(outStream, memoryCardData);
+    }
+
+    private static MemoryCardData ReadData(Stream stream)
+    {
+        stream.Seek(0, SeekOrigin.Begin);
 
         var memoryCardData = new MemoryCardData();
         var processManagerService = new ProcessManagerService(memoryCardData);
@@ -44,13 +50,13 @@ public class MemoryCardOperations
         {
             var processor = processManagerService.GetProcessor();
             if (processor == null) break;
-            processor.ReadData(fs);
+            processor.ReadData(stream);
         }
 
         return memoryCardData;
     }
 
-    private static MemoryCard WriteData(FileStream outStream, MemoryCardData memoryCardData)
+    private static MemoryCard WriteData(Stream outStream, MemoryCardData memoryCardData)
     {
         outStream.Seek(0, SeekOrigin.Begin);
 

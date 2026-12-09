@@ -6,11 +6,11 @@ public class BackupBlock1Processor(BackupBlockData backupBlockData) : IProcessor
 {
     private readonly BackupBlockData _backupBlockData = backupBlockData;
 
-    public void ReadData(FileStream fs)
+    public void ReadData(Stream stream)
     {
     }
 
-    public void WriteData(FileStream fs)
+    public void WriteData(Stream stream)
     {
     }
 }
