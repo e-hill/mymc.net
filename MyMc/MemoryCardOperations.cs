@@ -1,6 +1,7 @@
 ﻿using MyMc.Models;
 using MyMc.Mappers;
 using MyMc.Services;
+using MyMc.Processors;
 
 namespace MyMc;
 
@@ -12,27 +13,24 @@ public class MemoryCardOperations
         return MemoryCardMapper.Map(ReadData(inStream));
     }
 
-    public static MemoryCard Write(FileStream outStream, MemoryCard memoryCard)
+    public static MemoryCard AddOrUpdateSaveFile(FileStream inStream, FileStream outStream, MemoryCardSave save)
     {
         VerifyHostArchitecture();
 
         if (outStream.Length > 0) throw new InvalidOperationException("Cannot write to file that already contains data.");
 
-        outStream.Seek(0, SeekOrigin.Begin);
+        var memoryCardData = ReadData(inStream);
 
-        var memoryCardData = new MemoryCardData();
-        var processManagerService = new ProcessManagerService(memoryCardData);
+        var acProcessor = new AllocatableClustersProcessor(memoryCardData.AllocatableClusters, memoryCardData.FatTable, memoryCardData.Superblock);
+        acProcessor.AddOrUpdateDirectory(null);
 
-        while (true)
-        {
-            var processor = processManagerService.GetProcessor();
-            if (processor == null) break;
-            processor.WriteData(outStream);
-        }
+        var fatProcessor = new FatTableProcessor(memoryCardData.FatTable, memoryCardData.IndirectFatTable, memoryCardData.Superblock);
+        fatProcessor.ReadData(inStream);
 
-        outStream.Flush();
+        var infatProcessor = new IndirectFatTableProcessor(memoryCardData.IndirectFatTable, memoryCardData.Superblock);
+        infatProcessor.ReadData(inStream);
 
-        return MemoryCardMapper.Map(ReadData(outStream));
+        return WriteData(outStream, memoryCardData);
     }
 
     private static MemoryCardData ReadData(FileStream fs)
@@ -50,6 +48,24 @@ public class MemoryCardOperations
         }
 
         return memoryCardData;
+    }
+
+    private static MemoryCard WriteData(FileStream outStream, MemoryCardData memoryCardData)
+    {
+        outStream.Seek(0, SeekOrigin.Begin);
+
+        var processManagerService = new ProcessManagerService(memoryCardData);
+
+        while (true)
+        {
+            var processor = processManagerService.GetProcessor();
+            if (processor == null) break;
+            processor.WriteData(outStream);
+        }
+
+        outStream.Flush();
+
+        return MemoryCardMapper.Map(ReadData(outStream));
     }
 
     private static void VerifyHostArchitecture()

@@ -32,6 +32,20 @@ public class AllocatableClustersProcessor(AllocatableClustersData allocatableClu
     {
     }
 
+    public void AddOrUpdateDirectory(DirectoryEntry directoryEntry)
+    {
+        var current = _allocatableClustersData.Directories.FirstOrDefault(x => x.Name == directoryEntry.Name);
+
+        if (current == null)
+        {
+            _allocatableClustersData.Directories.Add(directoryEntry);
+        }
+        else
+        {
+            current.Files = directoryEntry.Files;
+        }
+    }
+
     private void ReadDirectories(FileStream fs, List<DirectoryEntry> directories)
     {
         foreach (var dir in directories)

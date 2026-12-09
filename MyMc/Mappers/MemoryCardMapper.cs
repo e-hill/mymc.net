@@ -1,23 +1,26 @@
-using AutoMapper;
+using Mapster;
 using MyMc.Models;
 
 namespace MyMc.Mappers;
 
 internal static class MemoryCardMapper
 {
-    private static readonly IMapper Mapper = new MapperConfiguration(configuration =>
-        configuration.CreateMap<MemoryCardData, MemoryCard>()
-            .ConstructUsing(data => new MemoryCard(CreateStorageStatistics(data)))
-            .ForMember(
-                memoryCard => memoryCard.Saves,
-                options => options.MapFrom(data => data.AllocatableClusters.Directories
-                    .Where(directory => directory.Name != "." && directory.Name != "..")
-                    .Select(directory => new MemoryCardSave(directory))
-                    .ToList()))
-            .ForMember(memoryCard => memoryCard.Storage, options => options.Ignore()))
-        .CreateMapper();
+    private static readonly TypeAdapterConfig Configuration = new();
 
-    public static MemoryCard Map(MemoryCardData data) => Mapper.Map<MemoryCard>(data);
+    static MemoryCardMapper()
+    {
+        Configuration.NewConfig<MemoryCardData, MemoryCard>()
+            .ConstructUsing(data => new MemoryCard(CreateStorageStatistics(data)))
+            .Map(
+                memoryCard => memoryCard.Saves,
+                data => data.AllocatableClusters.Directories
+                    .Where(directory => directory.Name != "." && directory.Name != "..")
+                    .Select(MemoryCardSaveMapper.Map)
+                    .ToList())
+            .Ignore(memoryCard => memoryCard.Storage);
+    }
+
+    public static MemoryCard Map(MemoryCardData data) => data.Adapt<MemoryCard>(Configuration);
 
     private static MemoryCardStorageStatistics CreateStorageStatistics(MemoryCardData data)
     {
