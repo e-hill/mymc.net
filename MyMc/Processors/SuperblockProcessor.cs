@@ -37,6 +37,49 @@ public class SuperblockProcessor(SuperblockData superblockData) : IProcessor
 
     public void WriteData(Stream stream)
     {
+        stream.Write(Encoding.ASCII.GetBytes(_superblockData.Magic));
+        stream.Write(Encoding.ASCII.GetBytes(_superblockData.Version));
+        stream.Write(BitConverter.GetBytes(_superblockData.PageDataLengthInBytes));
+        stream.Write(BitConverter.GetBytes(_superblockData.PagesPerCluster));
+        stream.Write(BitConverter.GetBytes(_superblockData.PagesPerBlock));
+
+        stream.WriteNullBytes(ByteLengths.Half);
+
+        stream.Write(BitConverter.GetBytes(_superblockData.TotalClusters));
+        stream.Write(BitConverter.GetBytes(_superblockData.AllocOffset));
+        stream.Write(BitConverter.GetBytes(_superblockData.AllocEnd));
+        stream.Write(BitConverter.GetBytes(_superblockData.RootDirCluster));
+        stream.Write(BitConverter.GetBytes(_superblockData.BackupBlock1));
+        stream.Write(BitConverter.GetBytes(_superblockData.BackupBlock2));
+
+        stream.WriteNullBytes(8);
+
+        for (int i = 0; i < 32; i++)
+        {
+            if (i < _superblockData.IndirectFATClusters.Count)
+            {
+                var ifc = BitConverter.GetBytes(_superblockData.IndirectFATClusters[i]);
+                stream.Write(ifc);
+                continue;
+            }
+
+            stream.WriteNullBytes(4);
+        }
+
+        for (int i = 0; i < 32; i++)
+        {
+            if (i < _superblockData.BadBlockList.Count)
+            {
+                var bbl = BitConverter.GetBytes(_superblockData.BadBlockList[i]);
+                stream.Write(bbl);
+                continue;
+            }
+
+            stream.WriteMaxBytes(4);
+        }
+
+        stream.WriteByte(_superblockData.CardType);
+        stream.WriteByte(_superblockData.CardFlags);
     }
 
     private void ReadMagicString(Stream stream)

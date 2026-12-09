@@ -1,6 +1,6 @@
 namespace MyMc.Extensions;
 
-public static class StreamExtensions
+public static class StreamReadExtensions
 {
     extension(Stream stream)
     {

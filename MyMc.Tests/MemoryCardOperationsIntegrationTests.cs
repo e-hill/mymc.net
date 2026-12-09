@@ -12,11 +12,14 @@ public sealed class MemoryCardOperationsIntegrationTests
         var card = CreateInitialCard();
         var testDirectory = Path.Combine(Path.GetTempPath(), $"MyMc.Tests-{Guid.NewGuid():N}");
         Directory.CreateDirectory(testDirectory);
-        var cardPath = Path.Combine(testDirectory, "round-trip.ps2");
+        var inCardPath = Path.Combine(testDirectory, "memory-card.ps2");
+        var outCardPath = Path.Combine(testDirectory, "round-trip.ps2");
+
+        File.Copy(Path.Combine("data", "memory-card.ps2"), inCardPath);
 
         try
         {
-            WriteAndAssertRoundTrip(card, cardPath);
+            WriteAndAssertRoundTrip(card, inCardPath, outCardPath);
 
             var firstSave = card.Saves.Single(save => save.DirectoryName == "SAVE_A");
             firstSave.Title = "Updated title";
@@ -25,14 +28,14 @@ public sealed class MemoryCardOperationsIntegrationTests
             firstSave.Files.Single(file => file.Name == "DATA.BIN").Length = 4;
             firstSave.Icon!.Texture = new byte[] { 0x11, 0x22, 0x33 };
             firstSave.Icon.BackgroundColor = new MemoryCardIconBackgroundColor(8, 16, 24, 255);
-            WriteAndAssertRoundTrip(card, cardPath);
+            WriteAndAssertRoundTrip(card, inCardPath, outCardPath);
 
             firstSave.Files.Add(CreateFile(
                 "NEW.DAT",
                 "SAVE_A/NESTED/NEW.DAT",
                 [0, 1, 0, 255],
                 new DateTimeOffset(2022, 3, 4, 5, 6, 8, TimeSpan.Zero)));
-            WriteAndAssertRoundTrip(card, cardPath);
+            WriteAndAssertRoundTrip(card, inCardPath, outCardPath);
 
             firstSave.Files.RemoveAll(file => file.Name == "EMPTY.DAT");
             card.Saves.Add(CreateSave(
@@ -44,29 +47,29 @@ public sealed class MemoryCardOperationsIntegrationTests
                     "SAVE_C/CONFIG.SYS",
                     [0x10, 0x20, 0x30],
                     new DateTimeOffset(2021, 7, 8, 9, 10, 12, TimeSpan.Zero))]));
-            WriteAndAssertRoundTrip(card, cardPath);
+            WriteAndAssertRoundTrip(card, inCardPath, outCardPath);
 
             card.Saves.RemoveAll(save => save.DirectoryName == "SAVE_B");
-            WriteAndAssertRoundTrip(card, cardPath);
+            WriteAndAssertRoundTrip(card, inCardPath, outCardPath);
         }
         finally
         {
-            if (File.Exists(cardPath))
-                File.Delete(cardPath);
+            if (File.Exists(inCardPath))
+                File.Delete(inCardPath);
+            if (File.Exists(outCardPath))
+                File.Delete(outCardPath);
             Directory.Delete(testDirectory);
         }
     }
 
-    private static void WriteAndAssertRoundTrip(MemoryCard expected, string cardPath)
+    private static void WriteAndAssertRoundTrip(MemoryCard expected, string inCardPath, string outCardPath)
     {
-        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(expected);
-
-        using (var input = new MemoryStream(bytes))
-        using (var output = new FileStream(cardPath, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+        using (var input = File.OpenRead(inCardPath))
+        using (var output = new FileStream(outCardPath, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
             MemoryCardOperations.Write(input, output);
 
-        using var newCard = File.OpenRead(cardPath);
-        var actual = MemoryCardOperations.Read(newCard);
+        using var outCard = File.OpenRead(outCardPath);
+        var actual = MemoryCardOperations.Read(outCard);
         AssertCardsEqual(expected, actual);
     }
 
