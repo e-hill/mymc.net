@@ -72,7 +72,7 @@ public class SuperblockProcessor : ISuperblockProcessor
                 continue;
             }
 
-            stream.WriteNullBytes(4);
+            stream.Write(BitConverter.GetBytes((uint)0));
         }
 
         for (int i = 0; i < 32; i++)
@@ -84,7 +84,7 @@ public class SuperblockProcessor : ISuperblockProcessor
                 continue;
             }
 
-            stream.WriteMaxBytes(4);
+            stream.Write(BitConverter.GetBytes((uint)255));
         }
 
         stream.WriteByte(superblockData.CardType);

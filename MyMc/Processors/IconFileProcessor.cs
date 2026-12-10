@@ -13,7 +13,7 @@ public class IconFileProcessor
 
         if (magic != 0x010000)
         {
-            throw new Exception("Sony *.ico File Not Formatted");
+            throw new InvalidDataException("Sony *.ico File Not Formatted");
         }
 
         if (animationShapes == 0 || vertexCount == 0) throw new FormatException("Icon file cannot be read as animation and vertex counts are invalid.");
@@ -84,7 +84,7 @@ public class IconFileProcessor
         var frameCount = BitConverter.ToUInt32(bytes.AsSpan(offset + 16, 4));
         offset += 20;
 
-        if (animMagic != 0x01) throw new FormatException("Icon file cannot be read as animation frame data is incorrectly formatted.");
+        if (animMagic != 0x01) throw new InvalidDataException("Icon file cannot be read as animation frame data is incorrectly formatted.");
 
         // Skip frame key data (frame_count frames, each with 4×uint32 header + (key_count-1)×2×float32)
         for (int f = 0; f < frameCount; f++)
