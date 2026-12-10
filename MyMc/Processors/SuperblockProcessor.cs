@@ -63,6 +63,9 @@ public class SuperblockProcessor : ISuperblockProcessor
         superblockBuffer[336] = superblockData.CardType;
         superblockBuffer[337] = (byte)superblockData.CardFlags;
 
+        // unused bytes
+        superblockBuffer[47] = 0xFF;
+
         stream.Write(superblockBuffer);
     }
 
