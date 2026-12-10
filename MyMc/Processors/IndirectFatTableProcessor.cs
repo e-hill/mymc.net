@@ -15,7 +15,7 @@ public class IndirectFatTableProcessor : IIndirectFatTableProcessor
     {
         var indirectFatTableData = new IndirectFatTableData();
 
-        foreach (var ifc in superblockData.IndirectFATClusters)
+        foreach (var ifc in superblockData.IndirectFATClusters.Where(x => x > 0))
         {
             stream.Seek(ifc * superblockData.ClusterLengthInBytes, SeekOrigin.Begin);
 
