@@ -3,24 +3,25 @@ using MyMc.Models;
 
 namespace MyMc.Mappers;
 
-internal static class MemoryCardMapper
+internal sealed class MemoryCardMapper
 {
-    private static readonly TypeAdapterConfig Configuration = new();
+    private readonly TypeAdapterConfig _configuration;
 
-    static MemoryCardMapper()
+    public MemoryCardMapper(MemoryCardSaveMapper memoryCardSaveMapper)
     {
-        Configuration.NewConfig<MemoryCardData, MemoryCard>()
+        _configuration = new TypeAdapterConfig();
+        _configuration.NewConfig<MemoryCardData, MemoryCard>()
             .ConstructUsing(data => new MemoryCard(CreateStorageStatistics(data)))
             .Map(
                 memoryCard => memoryCard.Saves,
                 data => data.AllocatableClusters.Directories
                     .Where(directory => directory.Name != "." && directory.Name != "..")
-                    .Select(MemoryCardSaveMapper.Map)
+                    .Select(directory => memoryCardSaveMapper.Map(directory))
                     .ToList())
             .Ignore(memoryCard => memoryCard.Storage);
     }
 
-    public static MemoryCard Map(MemoryCardData data) => data.Adapt<MemoryCard>(Configuration);
+    public MemoryCard Map(MemoryCardData data) => data.Adapt<MemoryCard>(_configuration);
 
     private static MemoryCardStorageStatistics CreateStorageStatistics(MemoryCardData data)
     {

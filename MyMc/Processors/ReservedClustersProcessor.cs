@@ -2,15 +2,20 @@ using MyMc.Models;
 
 namespace MyMc.Processors;
 
-public class ReservedClustersProcessor(ReservedClustersData reservedClustersData) : IProcessor
+public interface IReservedClustersProcessor
 {
-    private readonly ReservedClustersData _reservedClustersData = reservedClustersData;
+    ReservedClustersData ReadData(Stream stream);
+    void WriteData(Stream stream, ReservedClustersData reservedClustersData);
+}
 
-    public void ReadData(Stream stream)
+public class ReservedClustersProcessor : IReservedClustersProcessor
+{
+    public ReservedClustersData ReadData(Stream stream)
     {
+        return new ReservedClustersData();
     }
 
-    public void WriteData(Stream stream)
+    public void WriteData(Stream stream, ReservedClustersData reservedClustersData)
     {
     }
 }

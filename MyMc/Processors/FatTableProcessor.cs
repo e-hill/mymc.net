@@ -1,24 +1,26 @@
-using MyMc.Extensions;
 using MyMc.Models;
 
 namespace MyMc.Processors;
 
-public class FatTableProcessor(FatTableData fatTableData, IndirectFatTableData indirectFatTableData, SuperblockData superblockData) : IProcessor
+public interface IFatTableProcessor
 {
-    private readonly FatTableData _fatTableData = fatTableData;
-    private readonly IndirectFatTableData _indirectFatTableData = indirectFatTableData;
-    private readonly SuperblockData _superblockData = superblockData;
+    FatTableData ReadData(Stream stream, IndirectFatTableData indirectFatTableData, SuperblockData superblockData);
+    void WriteData(Stream stream, FatTableData fatTableData, IndirectFatTableData indirectFatTableData, SuperblockData superblockData);
+}
 
-    public void ReadData(Stream stream)
+public class FatTableProcessor : IFatTableProcessor
+{
+    public FatTableData ReadData(Stream stream, IndirectFatTableData indirectFatTableData, SuperblockData superblockData)
     {
+        var fatTableData = new FatTableData();
         var index = 0;
 
-        foreach (var fc in _indirectFatTableData.FATClusters)
+        foreach (var fc in indirectFatTableData.FATClusters)
         {
-            stream.Seek(fc * _superblockData.ClusterLengthInBytes, SeekOrigin.Begin);
-            for (int i = 0; i < _superblockData.PagesPerCluster; i++)
+            stream.Seek(fc * superblockData.ClusterLengthInBytes, SeekOrigin.Begin);
+            for (int i = 0; i < superblockData.PagesPerCluster; i++)
             {
-                Span<byte> buffer = new byte[_superblockData.PageLengthInBytes];
+                Span<byte> buffer = new byte[superblockData.PageLengthInBytes];
                 stream.ReadExactly(buffer);
 
                 // loop through each entry on the page, skipping the spare area
@@ -30,15 +32,16 @@ public class FatTableProcessor(FatTableData fatTableData, IndirectFatTableData i
                         : next < -1 ? new FatTableEntry { Flag = FatTableFlag.NEXT_CLUSTER, NextCluster = int.MaxValue + next + 1 }
                         : new FatTableEntry { Flag = FatTableFlag.FREE };
 
-                    _fatTableData.Entries.Add(index, fte);
+                    fatTableData.Entries.Add(index, fte);
                     index++;
                 }
             }
-
         }
+
+        return fatTableData;
     }
 
-    public void WriteData(Stream stream)
+    public void WriteData(Stream stream, FatTableData fatTableData, IndirectFatTableData indirectFatTableData, SuperblockData superblockData)
     {
     }
 }

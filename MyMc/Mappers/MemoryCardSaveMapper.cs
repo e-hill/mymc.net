@@ -5,13 +5,14 @@ using MyMc.Serializers;
 
 namespace MyMc.Mappers;
 
-internal static class MemoryCardSaveMapper
+internal sealed class MemoryCardSaveMapper
 {
-    private static readonly TypeAdapterConfig Configuration = new();
+    private readonly TypeAdapterConfig _configuration;
 
-    static MemoryCardSaveMapper()
+    public MemoryCardSaveMapper()
     {
-        Configuration.NewConfig<DirectoryEntry, MemoryCardSave>()
+        _configuration = new TypeAdapterConfig();
+        _configuration.NewConfig<DirectoryEntry, MemoryCardSave>()
             .Map(memoryCardSave => memoryCardSave.DirectoryName, directory => directory.Name)
             .Map(
                 memoryCardSave => memoryCardSave.Files,
@@ -42,8 +43,8 @@ internal static class MemoryCardSaveMapper
             });
     }
 
-    public static MemoryCardSave Map(DirectoryEntry directory) =>
-        directory.Adapt<MemoryCardSave>(Configuration);
+    public MemoryCardSave Map(DirectoryEntry directory) =>
+        directory.Adapt<MemoryCardSave>(_configuration);
 
     public static DirectoryEntry Map(MemoryCardSave memoryCardSave)
     {

@@ -4,61 +4,69 @@ using MyMc.Models;
 
 namespace MyMc.Processors;
 
-public class SuperblockProcessor(SuperblockData superblockData) : IProcessor
+public interface ISuperblockProcessor
 {
-    private readonly SuperblockData _superblockData = superblockData;
+    SuperblockData ReadData(Stream stream);
+    void WriteData(Stream stream, SuperblockData superblockData);
+}
 
-    public void ReadData(Stream stream)
+public class SuperblockProcessor : ISuperblockProcessor
+{
+    public SuperblockData ReadData(Stream stream)
     {
-        ReadMagicString(stream);
-        ReadVersion(stream);
-        ReadPageLength(stream);
-        ReadPagesPerCluster(stream);
-        ReadPagesPerBlock(stream);
+        var superblockData = new SuperblockData();
+
+        ReadMagicString(stream, superblockData);
+        ReadVersion(stream, superblockData);
+        ReadPageLength(stream, superblockData);
+        ReadPagesPerCluster(stream, superblockData);
+        ReadPagesPerBlock(stream, superblockData);
 
         // advance past unused bytes
         stream.Seek(ByteLengths.Half, SeekOrigin.Current);
 
-        ReadClustersPerCard(stream);
-        ReadAllocOffset(stream);
-        ReadAllocEnd(stream);
-        ReadRootDirCluster(stream);
-        ReadBackupBlock1(stream);
-        ReadBackupBlock2(stream);
+        ReadClustersPerCard(stream, superblockData);
+        ReadAllocOffset(stream, superblockData);
+        ReadAllocEnd(stream, superblockData);
+        ReadRootDirCluster(stream, superblockData);
+        ReadBackupBlock1(stream, superblockData);
+        ReadBackupBlock2(stream, superblockData);
 
         // advance past additional unused bytes
         stream.Seek(8, SeekOrigin.Current);
 
-        ReadIfcList(stream);
-        ReadBadBlockList(stream);
-        ReadCardType(stream);
-        ReadCardFlags(stream);
+        ReadIfcList(stream, superblockData);
+        ReadBadBlockList(stream, superblockData);
+        ReadCardType(stream, superblockData);
+        ReadCardFlags(stream, superblockData);
+
+        return superblockData;
     }
 
-    public void WriteData(Stream stream)
+    public void WriteData(Stream stream, SuperblockData superblockData)
     {
-        stream.Write(Encoding.ASCII.GetBytes(_superblockData.Magic));
-        stream.Write(Encoding.ASCII.GetBytes(_superblockData.Version));
-        stream.Write(BitConverter.GetBytes(_superblockData.PageDataLengthInBytes));
-        stream.Write(BitConverter.GetBytes(_superblockData.PagesPerCluster));
-        stream.Write(BitConverter.GetBytes(_superblockData.PagesPerBlock));
+        stream.Write(Encoding.ASCII.GetBytes(superblockData.Magic));
+        stream.Write(Encoding.ASCII.GetBytes(superblockData.Version));
+        stream.Write(BitConverter.GetBytes(superblockData.PageDataLengthInBytes));
+        stream.Write(BitConverter.GetBytes(superblockData.PagesPerCluster));
+        stream.Write(BitConverter.GetBytes(superblockData.PagesPerBlock));
 
         stream.WriteNullBytes(ByteLengths.Half);
 
-        stream.Write(BitConverter.GetBytes(_superblockData.TotalClusters));
-        stream.Write(BitConverter.GetBytes(_superblockData.AllocOffset));
-        stream.Write(BitConverter.GetBytes(_superblockData.AllocEnd));
-        stream.Write(BitConverter.GetBytes(_superblockData.RootDirCluster));
-        stream.Write(BitConverter.GetBytes(_superblockData.BackupBlock1));
-        stream.Write(BitConverter.GetBytes(_superblockData.BackupBlock2));
+        stream.Write(BitConverter.GetBytes(superblockData.TotalClusters));
+        stream.Write(BitConverter.GetBytes(superblockData.AllocOffset));
+        stream.Write(BitConverter.GetBytes(superblockData.AllocEnd));
+        stream.Write(BitConverter.GetBytes(superblockData.RootDirCluster));
+        stream.Write(BitConverter.GetBytes(superblockData.BackupBlock1));
+        stream.Write(BitConverter.GetBytes(superblockData.BackupBlock2));
 
         stream.WriteNullBytes(8);
 
         for (int i = 0; i < 32; i++)
         {
-            if (i < _superblockData.IndirectFATClusters.Count)
+            if (i < superblockData.IndirectFATClusters.Count)
             {
-                var ifc = BitConverter.GetBytes(_superblockData.IndirectFATClusters[i]);
+                var ifc = BitConverter.GetBytes(superblockData.IndirectFATClusters[i]);
                 stream.Write(ifc);
                 continue;
             }
@@ -68,9 +76,9 @@ public class SuperblockProcessor(SuperblockData superblockData) : IProcessor
 
         for (int i = 0; i < 32; i++)
         {
-            if (i < _superblockData.BadBlockList.Count)
+            if (i < superblockData.BadBlockList.Count)
             {
-                var bbl = BitConverter.GetBytes(_superblockData.BadBlockList[i]);
+                var bbl = BitConverter.GetBytes(superblockData.BadBlockList[i]);
                 stream.Write(bbl);
                 continue;
             }
@@ -78,11 +86,11 @@ public class SuperblockProcessor(SuperblockData superblockData) : IProcessor
             stream.WriteMaxBytes(4);
         }
 
-        stream.WriteByte(_superblockData.CardType);
-        stream.WriteByte(_superblockData.CardFlags);
+        stream.WriteByte(superblockData.CardType);
+        stream.WriteByte(superblockData.CardFlags);
     }
 
-    private void ReadMagicString(Stream stream)
+    private static void ReadMagicString(Stream stream, SuperblockData superblockData)
     {
         Span<byte> buffer = new byte[28];
         stream.ReadExactly(buffer);
@@ -93,73 +101,73 @@ public class SuperblockProcessor(SuperblockData superblockData) : IProcessor
             throw new Exception("Sony Memory Card Not Formatted");
         }
 
-        _superblockData.Magic = magicString;
+        superblockData.Magic = magicString;
     }
 
-    private void ReadVersion(Stream stream)
+    private static void ReadVersion(Stream stream, SuperblockData superblockData)
     {
         Span<byte> buffer = new byte[12];
         stream.ReadExactly(buffer);
 
         var version = Encoding.ASCII.GetString(buffer);
-        _superblockData.Version = version;
+        superblockData.Version = version;
     }
 
-    private void ReadPageLength(Stream stream)
+    private static void ReadPageLength(Stream stream, SuperblockData superblockData)
     {
         var buffer = stream.ReadHalf();
-        _superblockData.PageDataLengthInBytes = BitConverter.ToUInt16(buffer);
+        superblockData.PageDataLengthInBytes = BitConverter.ToUInt16(buffer);
     }
 
-    private void ReadPagesPerCluster(Stream stream)
+    private static void ReadPagesPerCluster(Stream stream, SuperblockData superblockData)
     {
         var buffer = stream.ReadHalf();
-        _superblockData.PagesPerCluster = BitConverter.ToUInt16(buffer);
+        superblockData.PagesPerCluster = BitConverter.ToUInt16(buffer);
     }
 
-    private void ReadPagesPerBlock(Stream stream)
+    private static void ReadPagesPerBlock(Stream stream, SuperblockData superblockData)
     {
         var buffer = stream.ReadHalf();
-        _superblockData.PagesPerBlock = BitConverter.ToUInt16(buffer);
+        superblockData.PagesPerBlock = BitConverter.ToUInt16(buffer);
     }
 
-    private void ReadClustersPerCard(Stream stream)
+    private static void ReadClustersPerCard(Stream stream, SuperblockData superblockData)
     {
         var buffer = stream.ReadWord();
-        _superblockData.TotalClusters = BitConverter.ToUInt32(buffer);
+        superblockData.TotalClusters = BitConverter.ToUInt32(buffer);
     }
 
-    private void ReadAllocOffset(Stream stream)
+    private static void ReadAllocOffset(Stream stream, SuperblockData superblockData)
     {
         var buffer = stream.ReadWord();
-        _superblockData.AllocOffset = BitConverter.ToUInt32(buffer);
+        superblockData.AllocOffset = BitConverter.ToUInt32(buffer);
     }
 
-    private void ReadAllocEnd(Stream stream)
+    private static void ReadAllocEnd(Stream stream, SuperblockData superblockData)
     {
         var buffer = stream.ReadWord();
-        _superblockData.AllocEnd = BitConverter.ToUInt32(buffer);
+        superblockData.AllocEnd = BitConverter.ToUInt32(buffer);
     }
 
-    private void ReadRootDirCluster(Stream stream)
+    private static void ReadRootDirCluster(Stream stream, SuperblockData superblockData)
     {
         var buffer = stream.ReadWord();
-        _superblockData.RootDirCluster = BitConverter.ToUInt32(buffer);
+        superblockData.RootDirCluster = BitConverter.ToUInt32(buffer);
     }
 
-    private void ReadBackupBlock1(Stream stream)
+    private static void ReadBackupBlock1(Stream stream, SuperblockData superblockData)
     {
         var buffer = stream.ReadWord();
-        _superblockData.BackupBlock1 = BitConverter.ToUInt32(buffer);
+        superblockData.BackupBlock1 = BitConverter.ToUInt32(buffer);
     }
 
-    private void ReadBackupBlock2(Stream stream)
+    private static void ReadBackupBlock2(Stream stream, SuperblockData superblockData)
     {
         var buffer = stream.ReadWord();
-        _superblockData.BackupBlock2 = BitConverter.ToUInt32(buffer);
+        superblockData.BackupBlock2 = BitConverter.ToUInt32(buffer);
     }
 
-    private void ReadIfcList(Stream stream)
+    private static void ReadIfcList(Stream stream, SuperblockData superblockData)
     {
         for (int i = 0; i < 32; i++)
         {
@@ -167,11 +175,11 @@ public class SuperblockProcessor(SuperblockData superblockData) : IProcessor
             var ifc = BitConverter.ToUInt32(buffer);
 
             if (ifc > 0)
-                _superblockData.IndirectFATClusters.Add(ifc);
+                superblockData.IndirectFATClusters.Add(ifc);
         }
     }
 
-    private void ReadBadBlockList(Stream stream)
+    private static void ReadBadBlockList(Stream stream, SuperblockData superblockData)
     {
         for (int i = 0; i < 32; i++)
         {
@@ -179,21 +187,21 @@ public class SuperblockProcessor(SuperblockData superblockData) : IProcessor
             var badBlock = BitConverter.ToUInt32(buffer);
 
             if (badBlock < 255)
-                _superblockData.BadBlockList.Add(badBlock);
+                superblockData.BadBlockList.Add(badBlock);
         }
     }
 
-    private void ReadCardType(Stream stream)
+    private static void ReadCardType(Stream stream, SuperblockData superblockData)
     {
         Span<byte> buffer = new byte[1];
         stream.ReadExactly(buffer);
-        _superblockData.CardType = buffer[0];
+        superblockData.CardType = buffer[0];
     }
 
-    private void ReadCardFlags(Stream stream)
+    private static void ReadCardFlags(Stream stream, SuperblockData superblockData)
     {
         Span<byte> buffer = new byte[1];
         stream.ReadExactly(buffer);
-        _superblockData.CardFlags = buffer[0];
+        superblockData.CardFlags = buffer[0];
     }
 }

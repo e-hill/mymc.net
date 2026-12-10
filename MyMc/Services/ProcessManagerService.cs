@@ -5,27 +5,42 @@ namespace MyMc.Services;
 
 internal interface IProcessManagerService
 {
-    IProcessor? GetProcessor();
+    MemoryCardData ReadData(Stream stream);
+    void WriteData(Stream stream, MemoryCardData memoryCardData);
 }
 
-internal class ProcessManagerService : IProcessManagerService
+internal sealed class ProcessManagerService(
+    ISuperblockProcessor superblockProcessor,
+    IIndirectFatTableProcessor indirectFatTableProcessor,
+    IFatTableProcessor fatTableProcessor,
+    IAllocatableClustersProcessor allocatableClustersProcessor,
+    IReservedClustersProcessor reservedClustersProcessor,
+    IBackupBlock2Processor backupBlock2Processor,
+    IBackupBlock1Processor backupBlock1Processor) : IProcessManagerService
 {
-    private readonly Queue<IProcessor> processors = new();
-
-    public ProcessManagerService(MemoryCardData memoryCard)
+    public MemoryCardData ReadData(Stream stream)
     {
-        processors.Enqueue(new SuperblockProcessor(memoryCard.Superblock));
-        processors.Enqueue(new IndirectFatTableProcessor(memoryCard.IndirectFatTable, memoryCard.Superblock));
-        processors.Enqueue(new FatTableProcessor(memoryCard.FatTable, memoryCard.IndirectFatTable, memoryCard.Superblock));
-        processors.Enqueue(new AllocatableClustersProcessor(memoryCard.AllocatableClusters, memoryCard.FatTable, memoryCard.Superblock));
-        processors.Enqueue(new ReservedClustersProcessor(memoryCard.ReservedClusters));
-        processors.Enqueue(new BackupBlock2Processor(memoryCard.BackupBlock2));
-        processors.Enqueue(new BackupBlock1Processor(memoryCard.BackupBlock1));
+        var memoryCardData = new MemoryCardData();
+
+        memoryCardData.Superblock = superblockProcessor.ReadData(stream);
+        memoryCardData.IndirectFatTable = indirectFatTableProcessor.ReadData(stream, memoryCardData.Superblock);
+        memoryCardData.FatTable = fatTableProcessor.ReadData(stream, memoryCardData.IndirectFatTable, memoryCardData.Superblock);
+        memoryCardData.AllocatableClusters = allocatableClustersProcessor.ReadData(stream, memoryCardData.FatTable, memoryCardData.Superblock);
+        memoryCardData.ReservedClusters = reservedClustersProcessor.ReadData(stream);
+        memoryCardData.BackupBlock2 = backupBlock2Processor.ReadData(stream);
+        memoryCardData.BackupBlock1 = backupBlock1Processor.ReadData(stream);
+
+        return memoryCardData;
     }
 
-    public IProcessor? GetProcessor()
+    public void WriteData(Stream stream, MemoryCardData memoryCardData)
     {
-        processors.TryDequeue(out IProcessor? result);
-        return result;
+        superblockProcessor.WriteData(stream, memoryCardData.Superblock);
+        indirectFatTableProcessor.WriteData(stream, memoryCardData.IndirectFatTable, memoryCardData.Superblock);
+        fatTableProcessor.WriteData(stream, memoryCardData.FatTable, memoryCardData.IndirectFatTable, memoryCardData.Superblock);
+        allocatableClustersProcessor.WriteData(stream, memoryCardData.AllocatableClusters, memoryCardData.FatTable, memoryCardData.Superblock);
+        reservedClustersProcessor.WriteData(stream, memoryCardData.ReservedClusters);
+        backupBlock2Processor.WriteData(stream, memoryCardData.BackupBlock2);
+        backupBlock1Processor.WriteData(stream, memoryCardData.BackupBlock1);
     }
 }

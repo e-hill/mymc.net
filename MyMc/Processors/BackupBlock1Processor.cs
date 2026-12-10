@@ -2,15 +2,20 @@ using MyMc.Models;
 
 namespace MyMc.Processors;
 
-public class BackupBlock1Processor(BackupBlockData backupBlockData) : IProcessor
+public interface IBackupBlock1Processor
 {
-    private readonly BackupBlockData _backupBlockData = backupBlockData;
+    BackupBlockData ReadData(Stream stream);
+    void WriteData(Stream stream, BackupBlockData backupBlockData);
+}
 
-    public void ReadData(Stream stream)
+public class BackupBlock1Processor : IBackupBlock1Processor
+{
+    public BackupBlockData ReadData(Stream stream)
     {
+        return new BackupBlockData();
     }
 
-    public void WriteData(Stream stream)
+    public void WriteData(Stream stream, BackupBlockData backupBlockData)
     {
     }
 }

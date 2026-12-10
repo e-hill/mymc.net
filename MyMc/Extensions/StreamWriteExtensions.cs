@@ -9,6 +9,7 @@ public static class StreamWriteExtensions
             for (int i = 0; i < count; i++)
                 stream.WriteByte(0x00);
         }
+
         public void WriteMaxBytes(int count)
         {
             for (int i = 0; i < count; i++)

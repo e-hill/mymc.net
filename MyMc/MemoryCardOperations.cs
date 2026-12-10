@@ -1,19 +1,31 @@
-﻿using MyMc.Models;
-using MyMc.Mappers;
-using MyMc.Services;
+﻿using MyMc.Mappers;
+using MyMc.Models;
 using MyMc.Processors;
+using MyMc.Services;
 
 namespace MyMc;
 
-public class MemoryCardOperations
+public interface IMemoryCardOperations
 {
-    public static MemoryCard Read(FileStream inStream)
+    MemoryCard Read(Stream inStream);
+    MemoryCard AddOrUpdateSaveFile(FileStream inStream, FileStream outStream, MemoryCardSave save);
+    MemoryCard Write(Stream inStream, Stream outStream);
+}
+
+internal sealed class MemoryCardOperations(
+    MemoryCardMapper memoryCardMapper,
+    IProcessManagerService processManagerService,
+    IAllocatableClustersProcessor allocatableClustersProcessor,
+    IFatTableProcessor fatTableProcessor,
+    IIndirectFatTableProcessor indirectFatTableProcessor) : IMemoryCardOperations
+{
+    public MemoryCard Read(Stream inStream)
     {
         VerifyHostArchitecture();
-        return MemoryCardMapper.Map(ReadData(inStream));
+        return memoryCardMapper.Map(ReadData(inStream));
     }
 
-    public static MemoryCard AddOrUpdateSaveFile(FileStream inStream, FileStream outStream, MemoryCardSave save)
+    public MemoryCard AddOrUpdateSaveFile(FileStream inStream, FileStream outStream, MemoryCardSave save)
     {
         VerifyHostArchitecture();
 
@@ -21,57 +33,34 @@ public class MemoryCardOperations
 
         var memoryCardData = ReadData(inStream);
 
-        var acProcessor = new AllocatableClustersProcessor(memoryCardData.AllocatableClusters, memoryCardData.FatTable, memoryCardData.Superblock);
-        acProcessor.AddOrUpdateDirectory(new DirectoryEntry());
-
-        var fatProcessor = new FatTableProcessor(memoryCardData.FatTable, memoryCardData.IndirectFatTable, memoryCardData.Superblock);
-        fatProcessor.ReadData(inStream);
-
-        var infatProcessor = new IndirectFatTableProcessor(memoryCardData.IndirectFatTable, memoryCardData.Superblock);
-        infatProcessor.ReadData(inStream);
+        allocatableClustersProcessor.AddOrUpdateDirectory(memoryCardData.AllocatableClusters, new DirectoryEntry());
+        memoryCardData.FatTable = fatTableProcessor.ReadData(inStream, memoryCardData.IndirectFatTable, memoryCardData.Superblock);
+        memoryCardData.IndirectFatTable = indirectFatTableProcessor.ReadData(inStream, memoryCardData.Superblock);
 
         return WriteData(outStream, memoryCardData);
     }
 
-    public static MemoryCard Write(Stream inStream, Stream outStream)
+    public MemoryCard Write(Stream inStream, Stream outStream)
     {
         var memoryCardData = ReadData(inStream);
         return WriteData(outStream, memoryCardData);
     }
 
-    private static MemoryCardData ReadData(Stream stream)
+    private MemoryCardData ReadData(Stream stream)
     {
         stream.Seek(0, SeekOrigin.Begin);
-
-        var memoryCardData = new MemoryCardData();
-        var processManagerService = new ProcessManagerService(memoryCardData);
-
-        while (true)
-        {
-            var processor = processManagerService.GetProcessor();
-            if (processor == null) break;
-            processor.ReadData(stream);
-        }
-
-        return memoryCardData;
+        return processManagerService.ReadData(stream);
     }
 
-    private static MemoryCard WriteData(Stream outStream, MemoryCardData memoryCardData)
+    private MemoryCard WriteData(Stream outStream, MemoryCardData memoryCardData)
     {
         outStream.Seek(0, SeekOrigin.Begin);
 
-        var processManagerService = new ProcessManagerService(memoryCardData);
-
-        while (true)
-        {
-            var processor = processManagerService.GetProcessor();
-            if (processor == null) break;
-            processor.WriteData(outStream);
-        }
+        processManagerService.WriteData(outStream, memoryCardData);
 
         outStream.Flush();
 
-        return MemoryCardMapper.Map(ReadData(outStream));
+        return memoryCardMapper.Map(ReadData(outStream));
     }
 
     private static void VerifyHostArchitecture()

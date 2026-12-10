@@ -4,7 +4,7 @@ using MyMc.Utilities;
 
 namespace MyMc.Processors;
 
-public class IconSysProcessor()
+public class IconSysProcessor
 {
     private static readonly int[][] dataMap = [
         [0, 4], // magic

@@ -5,40 +5,55 @@ using MyMc.SubProcessors;
 
 namespace MyMc.Processors;
 
-public class AllocatableClustersProcessor(AllocatableClustersData allocatableClustersData, FatTableData fatTableData, SuperblockData superblockData) : IProcessor
+public interface IAllocatableClustersProcessor
 {
-    private readonly AllocatableClustersData _allocatableClustersData = allocatableClustersData;
-    private readonly FatTableData _fatTableData = fatTableData;
-    private readonly SuperblockData _superblockData = superblockData;
+    AllocatableClustersData ReadData(Stream stream, FatTableData fatTableData, SuperblockData superblockData);
+    void WriteData(Stream stream, AllocatableClustersData allocatableClustersData, FatTableData fatTableData, SuperblockData superblockData);
+    void AddOrUpdateDirectory(AllocatableClustersData allocatableClustersData, DirectoryEntry directoryEntry);
+}
 
-    public void ReadData(Stream stream)
+public class AllocatableClustersProcessor : IAllocatableClustersProcessor
+{
+    public AllocatableClustersData ReadData(
+        Stream stream,
+        FatTableData fatTableData,
+        SuperblockData superblockData)
     {
+        var allocatableClustersData = new AllocatableClustersData();
+
         int currentCluster = 0;
         while (currentCluster >= 0)
         {
-            for (int i = 0; i < _superblockData.PagesPerCluster; i++)
+            for (int i = 0; i < superblockData.PagesPerCluster; i++)
             {
-                ReadEntry(stream, currentCluster, i);
+                ReadEntry(stream, currentCluster, i, allocatableClustersData, superblockData);
             }
 
-            var fat = _fatTableData.Entries[currentCluster];
+            var fat = fatTableData.Entries[currentCluster];
             currentCluster = fat.Flag == FatTableFlag.NEXT_CLUSTER ? fat.NextCluster : -1;
         }
 
-        ReadDirectories(stream, _allocatableClustersData.Directories);
+        ReadDirectories(stream, allocatableClustersData.Directories, fatTableData, superblockData);
+
+        return allocatableClustersData;
     }
 
-    public void WriteData(Stream stream)
+    public void WriteData(
+        Stream stream,
+        AllocatableClustersData allocatableClustersData,
+        FatTableData fatTableData,
+        SuperblockData superblockData)
     {
     }
 
-    public void AddOrUpdateDirectory(DirectoryEntry directoryEntry)
+    public void AddOrUpdateDirectory(AllocatableClustersData allocatableClustersData, DirectoryEntry directoryEntry)
     {
-        var current = _allocatableClustersData.Directories.FirstOrDefault(x => x.Name == directoryEntry.Name);
+        var directories = allocatableClustersData.Directories;
+        var current = directories.FirstOrDefault(x => x.Name == directoryEntry.Name);
 
         if (current == null)
         {
-            _allocatableClustersData.Directories.Add(directoryEntry);
+            directories.Add(directoryEntry);
         }
         else
         {
@@ -46,7 +61,11 @@ public class AllocatableClustersProcessor(AllocatableClustersData allocatableClu
         }
     }
 
-    private void ReadDirectories(Stream stream, List<DirectoryEntry> directories)
+    private static void ReadDirectories(
+        Stream stream,
+        List<DirectoryEntry> directories,
+        FatTableData fatTableData,
+        SuperblockData superblockData)
     {
         foreach (var dir in directories)
         {
@@ -54,21 +73,26 @@ public class AllocatableClustersProcessor(AllocatableClustersData allocatableClu
             var currentCluster = (int)dir.Cluster;
             while (currentCluster >= 0)
             {
-                for (int i = 0; i < _superblockData.PagesPerCluster; i++)
+                for (int i = 0; i < superblockData.PagesPerCluster; i++)
                 {
-                    ReadEntry(stream, currentCluster, i, dir);
+                    ReadEntry(stream, currentCluster, i, dir, fatTableData, superblockData);
                 }
 
-                var fat = _fatTableData.Entries[currentCluster];
+                var fat = fatTableData.Entries[currentCluster];
                 currentCluster = fat.Flag == FatTableFlag.NEXT_CLUSTER ? fat.NextCluster : -1;
             }
         }
     }
 
-    private void ReadEntry(Stream stream, int cluster, int page)
+    private static void ReadEntry(
+        Stream stream,
+        int cluster,
+        int page,
+        AllocatableClustersData allocatableClustersData,
+        SuperblockData superblockData)
     {
-        var clusterOffset = (_superblockData.AllocOffset + cluster) * _superblockData.ClusterLengthInBytes;
-        var pageOffset = _superblockData.PageLengthInBytes * page;
+        var clusterOffset = (superblockData.AllocOffset + cluster) * superblockData.ClusterLengthInBytes;
+        var pageOffset = superblockData.PageLengthInBytes * page;
         var position = clusterOffset + pageOffset;
 
         stream.Seek(position, SeekOrigin.Begin);
@@ -79,14 +103,20 @@ public class AllocatableClustersProcessor(AllocatableClustersData allocatableClu
         else if (mode.HasFlag(DirectoryEntryMode.DF_DIRECTORY))
         {
             var directoryEntry = EntrySubProcessor.ReadDirectory(stream);
-            _allocatableClustersData.Directories.Add(directoryEntry);
+            allocatableClustersData.Directories.Add(directoryEntry);
         }
     }
 
-    private void ReadEntry(Stream stream, int cluster, int page, DirectoryEntry directory)
+    private static void ReadEntry(
+        Stream stream,
+        int cluster,
+        int page,
+        DirectoryEntry directory,
+        FatTableData fatTableData,
+        SuperblockData superblockData)
     {
-        var clusterOffset = (_superblockData.AllocOffset + cluster) * _superblockData.ClusterLengthInBytes;
-        var pageOffset = _superblockData.PageLengthInBytes * page;
+        var clusterOffset = (superblockData.AllocOffset + cluster) * superblockData.ClusterLengthInBytes;
+        var pageOffset = superblockData.PageLengthInBytes * page;
         var position = clusterOffset + pageOffset;
 
         stream.Seek(position, SeekOrigin.Begin);
@@ -107,18 +137,18 @@ public class AllocatableClustersProcessor(AllocatableClustersData allocatableClu
 
             while (fileCluster >= 0)
             {
-                var fileClusterOffset = (_superblockData.AllocOffset + fileCluster) * _superblockData.ClusterLengthInBytes;
+                var fileClusterOffset = (superblockData.AllocOffset + fileCluster) * superblockData.ClusterLengthInBytes;
                 stream.Seek(fileClusterOffset, SeekOrigin.Begin);
 
-                for (int i = 0; i < _superblockData.PagesPerCluster; i++)
+                for (int i = 0; i < superblockData.PagesPerCluster; i++)
                 {
-                    Span<byte> buffer = new byte[_superblockData.PageDataLengthInBytes];
+                    Span<byte> buffer = new byte[superblockData.PageDataLengthInBytes];
                     stream.ReadExactly(buffer);
                     fileEntry.Data.AddRange(buffer);
-                    stream.Seek(_superblockData.PageSpareAreaLengthInBytes, SeekOrigin.Current);
+                    stream.Seek(superblockData.PageSpareAreaLengthInBytes, SeekOrigin.Current);
                 }
 
-                var fat = _fatTableData.Entries[fileCluster];
+                var fat = fatTableData.Entries[fileCluster];
                 fileCluster = fat.Flag == FatTableFlag.NEXT_CLUSTER ? fat.NextCluster : -1;
             }
 

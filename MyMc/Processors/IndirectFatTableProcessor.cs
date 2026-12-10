@@ -3,29 +3,35 @@ using MyMc.Models;
 
 namespace MyMc.Processors;
 
-public class IndirectFatTableProcessor(IndirectFatTableData indirectFatTableData, SuperblockData superblockData) : IProcessor
+public interface IIndirectFatTableProcessor
 {
-    private readonly IndirectFatTableData _indirectFatTableData = indirectFatTableData;
-    private readonly SuperblockData _superblockData = superblockData;
+    IndirectFatTableData ReadData(Stream stream, SuperblockData superblockData);
+    void WriteData(Stream stream, IndirectFatTableData indirectFatTableData, SuperblockData superblockData);
+}
 
-    public void ReadData(Stream stream)
+public class IndirectFatTableProcessor : IIndirectFatTableProcessor
+{
+    public IndirectFatTableData ReadData(Stream stream, SuperblockData superblockData)
     {
-        foreach (var ifc in _superblockData.IndirectFATClusters)
+        var indirectFatTableData = new IndirectFatTableData();
+
+        foreach (var ifc in superblockData.IndirectFATClusters)
         {
-            stream.Seek(ifc * _superblockData.ClusterLengthInBytes, SeekOrigin.Begin);
+            stream.Seek(ifc * superblockData.ClusterLengthInBytes, SeekOrigin.Begin);
 
             while (true)
             {
                 var buffer = stream.ReadWord();
                 var fc = BitConverter.ToUInt32(buffer);
                 if (fc == 0xFFFFFFFF) break;
-                _indirectFatTableData.FATClusters.Add(fc);
+                indirectFatTableData.FATClusters.Add(fc);
             }
         }
 
+        return indirectFatTableData;
     }
 
-    public void WriteData(Stream stream)
+    public void WriteData(Stream stream, IndirectFatTableData indirectFatTableData, SuperblockData superblockData)
     {
     }
 }

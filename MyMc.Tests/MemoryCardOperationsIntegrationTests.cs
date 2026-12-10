@@ -1,4 +1,4 @@
-using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using MyMc.Models;
 using Xunit;
 
@@ -6,6 +6,42 @@ namespace MyMc.Tests;
 
 public sealed class MemoryCardOperationsIntegrationTests
 {
+    private readonly IMemoryCardOperations _memoryCardOperations;
+
+    public MemoryCardOperationsIntegrationTests()
+    {
+        var options = new MyMcRegistrationOptions(EnableEccChecks: true);
+        using var serviceProvider = new ServiceCollection()
+            .AddMyMc(options)
+            .BuildServiceProvider();
+
+        _memoryCardOperations = serviceProvider.GetRequiredService<IMemoryCardOperations>();
+    }
+
+    [Fact]
+    public void AddMyMcRegistersConfiguredOptionsAndOperations()
+    {
+        var options = new MyMcRegistrationOptions(EnableEccChecks: true);
+        using var serviceProvider = new ServiceCollection()
+            .AddMyMc(options)
+            .BuildServiceProvider();
+
+        Assert.Equal(options, serviceProvider.GetRequiredService<MyMcRegistrationOptions>());
+
+        var operations = serviceProvider.GetRequiredService<IMemoryCardOperations>();
+        using var input = File.OpenRead(Path.Combine("data", "memory-card.ps2"));
+        var memoryCard = operations.Read(input);
+
+        Assert.NotEmpty(memoryCard.Saves);
+
+        using var secondInput = File.OpenRead(Path.Combine("data", "memory-card.ps2"));
+        var secondMemoryCard = operations.Read(secondInput);
+
+        Assert.Equal(
+            memoryCard.Saves.Select(save => save.DirectoryName),
+            secondMemoryCard.Saves.Select(save => save.DirectoryName));
+    }
+
     [Fact]
     public void WriteThenRead_PreservesInitialCardAndOrderedMutations()
     {
@@ -62,14 +98,14 @@ public sealed class MemoryCardOperationsIntegrationTests
         }
     }
 
-    private static void WriteAndAssertRoundTrip(MemoryCard expected, string inCardPath, string outCardPath)
+    private void WriteAndAssertRoundTrip(MemoryCard expected, string inCardPath, string outCardPath)
     {
         using (var input = File.OpenRead(inCardPath))
         using (var output = new FileStream(outCardPath, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
-            MemoryCardOperations.Write(input, output);
+            _memoryCardOperations.Write(input, output);
 
         using var outCard = File.OpenRead(outCardPath);
-        var actual = MemoryCardOperations.Read(outCard);
+        var actual = _memoryCardOperations.Read(outCard);
         AssertCardsEqual(expected, actual);
     }
 
