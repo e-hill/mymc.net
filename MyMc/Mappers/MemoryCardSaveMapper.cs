@@ -25,14 +25,14 @@ internal sealed class MemoryCardSaveMapper
             .AfterMapping((source, dest) =>
             {
                 // Process the files in the directory
-                var iconSysFile = source.Files.FirstOrDefault(x => x.Name == IconSys.FileName);
-                if (iconSysFile != null)
+                var iconSysEntry = source.Files.FirstOrDefault(x => x.Name == IconSys.FileName);
+                if (iconSysEntry != null)
                 {
-                    var iconSys = IconSysProcessor.ReadData([.. iconSysFile.Data]);
-                    var iconFileFile = source.Files.FirstOrDefault(x => x.Name == iconSys.IconFileNormal);
-                    if (iconFileFile != null)
+                    var iconSys = IconSysProcessor.ReadData([.. iconSysEntry.Data]);
+                    var iconFileEntry = source.Files.FirstOrDefault(x => x.Name == iconSys.IconFileNormal);
+                    if (iconFileEntry != null)
                     {
-                        var iconFile = IconFileProcessor.ReadData([.. iconFileFile.Data]);
+                        var iconFile = IconFileProcessor.ReadData([.. iconFileEntry.Data]);
                         dest.Title = string.Join(
                             Environment.NewLine,
                             new[] { iconSys.Title.Part1, iconSys.Title.Part2 }

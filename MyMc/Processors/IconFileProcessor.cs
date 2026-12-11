@@ -1,15 +1,16 @@
+using System.Buffers.Binary;
 using MyMc.Models;
 
 namespace MyMc.Processors;
 
 public class IconFileProcessor
 {
-    public static IconFile ReadData(byte[] bytes)
+    public static IconFile ReadData(Span<byte> bytes)
     {
-        var magic = BitConverter.ToUInt32(bytes.AsSpan(0, 4));
-        var animationShapes = BitConverter.ToUInt32(bytes.AsSpan(4, 4));
-        var textureType = BitConverter.ToUInt32(bytes.AsSpan(8, 4));
-        var vertexCount = BitConverter.ToUInt32(bytes.AsSpan(16, 4));
+        var magic = BinaryPrimitives.ReadUInt32LittleEndian(bytes[..4]);
+        var animationShapes = BinaryPrimitives.ReadUInt32LittleEndian(bytes[4..8]);
+        var textureType = BinaryPrimitives.ReadUInt32LittleEndian(bytes[8..12]);
+        var vertexCount = BinaryPrimitives.ReadUInt32LittleEndian(bytes[16..20]);
 
         if (magic != 0x010000)
         {
@@ -48,22 +49,22 @@ public class IconFileProcessor
             for (int s = 0; s < animationShapes; s++)
             {
                 var b = v * 3;
-                posArrays[s][b] = BitConverter.ToInt16(bytes.AsSpan(offset, 2)) * scale;
-                posArrays[s][b + 1] = BitConverter.ToInt16(bytes.AsSpan(offset + 2, 2)) * scale;
-                posArrays[s][b + 2] = BitConverter.ToInt16(bytes.AsSpan(offset + 4, 2)) * scale;
+                posArrays[s][b] = BinaryPrimitives.ReadInt16LittleEndian(bytes.Slice(offset, 2)) * scale;
+                posArrays[s][b + 1] = BinaryPrimitives.ReadInt16LittleEndian(bytes.Slice(offset + 2, 2)) * scale;
+                posArrays[s][b + 2] = BinaryPrimitives.ReadInt16LittleEndian(bytes.Slice(offset + 4, 2)) * scale;
                 offset += 8;
             }
 
 
             var nb = v * 3;
-            normalsBuf[nb] = BitConverter.ToInt16(bytes.AsSpan(offset, 2)) * scale;
-            normalsBuf[nb + 1] = BitConverter.ToInt16(bytes.AsSpan(offset + 2, 2)) * scale;
-            normalsBuf[nb + 2] = BitConverter.ToInt16(bytes.AsSpan(offset + 4, 2)) * scale;
+            normalsBuf[nb] = BinaryPrimitives.ReadInt16LittleEndian(bytes.Slice(offset, 2)) * scale;
+            normalsBuf[nb + 1] = BinaryPrimitives.ReadInt16LittleEndian(bytes.Slice(offset + 2, 2)) * scale;
+            normalsBuf[nb + 2] = BinaryPrimitives.ReadInt16LittleEndian(bytes.Slice(offset + 4, 2)) * scale;
             offset += 8;
 
             var ub = v * 2;
-            uvsBuf[ub] = BitConverter.ToInt16(bytes.AsSpan(offset, 2)) * scale;
-            uvsBuf[ub + 1] = BitConverter.ToInt16(bytes.AsSpan(offset + 2, 2)) * scale;
+            uvsBuf[ub] = BinaryPrimitives.ReadInt16LittleEndian(bytes.Slice(offset, 2)) * scale;
+            uvsBuf[ub + 1] = BinaryPrimitives.ReadInt16LittleEndian(bytes.Slice(offset + 2, 2)) * scale;
             offset += 4;
 
             var cb = v * 4;
@@ -77,11 +78,11 @@ public class IconFileProcessor
         // --- Animation header (uint32 + uint32 + float32 + uint32 + uint32 = 20 bytes) ---
         if (offset + 20 > bytes.Length) throw new FormatException("Icon file cannot be read as file is incomplete or missing data.");
 
-        var animMagic = BitConverter.ToUInt32(bytes.AsSpan(offset, 4));
-        var frameLength = BitConverter.ToUInt32(bytes.AsSpan(offset + 4, 4));
-        var animSpeed = BitConverter.ToSingle(bytes.AsSpan(offset + 8, 4));
-        var playOffset = BitConverter.ToUInt32(bytes.AsSpan(offset + 12, 4));
-        var frameCount = BitConverter.ToUInt32(bytes.AsSpan(offset + 16, 4));
+        var animMagic = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(offset, 4));
+        var frameLength = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(offset + 4, 4));
+        var animSpeed = BinaryPrimitives.ReadSingleLittleEndian(bytes.Slice(offset + 8, 4));
+        var playOffset = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(offset + 12, 4));
+        var frameCount = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(offset + 16, 4));
         offset += 20;
 
         if (animMagic != 0x01) throw new InvalidDataException("Icon file cannot be read as animation frame data is incorrectly formatted.");
@@ -90,7 +91,7 @@ public class IconFileProcessor
         for (int f = 0; f < frameCount; f++)
         {
             if (offset + 16 > bytes.Length) throw new FormatException("Icon file cannot be read as file is incomplete or missing data.");
-            var keyCount = BitConverter.ToUInt32(bytes.AsSpan(offset + 4, 4));
+            var keyCount = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(offset + 4, 4));
             offset += 16; // 4 × uint32 frame_data
             offset += ((int)keyCount - 1) * 8; // (key_count-1) × 2×float32
         }
@@ -104,7 +105,7 @@ public class IconFileProcessor
         {
             var raw = isCompressed
                 ? DecodeRle(bytes, offset)
-                : bytes.AsSpan(new Range(offset, Math.Clamp(offset + 128 * 128 * 2, 0, bytes.Length)));
+                : bytes[offset..Math.Clamp(offset + 128 * 128 * 2, 0, bytes.Length)];
             if (raw != Span<byte>.Empty) texture = DecodeA1B5G5R5(raw);
         }
 
@@ -129,23 +130,23 @@ public class IconFileProcessor
     // ---------------------------------------------------------------------------
 
     /// Decode RLE-compressed texture to raw A1B5G5R5 bytes.
-    private static byte[]? DecodeRle(byte[] bytes, int offset)
+    private static byte[]? DecodeRle(Span<byte> bytes, int offset)
     {
         if (offset + 4 > bytes.Length) return null;
-        var compressedSize = BitConverter.ToUInt32(bytes.AsSpan(offset, 4));
+        var compressedSize = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(offset, 4));
         offset += 4;
         List<byte> result = [];
         int rleOffset = 0;
         while (rleOffset < compressedSize)
         {
             if (offset + rleOffset + 2 > bytes.Length) break;
-            var code = BitConverter.ToUInt16(bytes.AsSpan(offset + rleOffset, 2));
+            var code = BinaryPrimitives.ReadUInt16LittleEndian(bytes.Slice(offset + rleOffset, 2));
             rleOffset += 2;
             if ((code & 0x8000) != 0)
             {
                 var count = 0x8000 - (code ^ 0x8000);
                 var end = Math.Clamp(offset + rleOffset + count * 2, 0, bytes.Length);
-                result.AddRange(bytes.AsSpan(new Range(offset + rleOffset, end)));
+                result.AddRange(bytes[(offset + rleOffset)..end]);
                 rleOffset += count * 2;
             }
             else
@@ -153,7 +154,7 @@ public class IconFileProcessor
                 if (code > 0)
                 {
                     if (offset + rleOffset + 2 > bytes.Length) break;
-                    var pixel = bytes.AsSpan(offset + rleOffset, 2);
+                    var pixel = bytes.Slice(offset + rleOffset, 2);
                     for (int t = 0; t < code; t++) result.AddRange(pixel);
                     rleOffset += 2;
                 }
@@ -170,7 +171,7 @@ public class IconFileProcessor
         var result = new byte[pixelCount * 3];
         for (int i = 0; i < pixelCount; i++)
         {
-            var p = BitConverter.ToUInt16(raw.Slice(i * 2, 2));
+            var p = BinaryPrimitives.ReadUInt16LittleEndian(raw.Slice(i * 2, 2));
             result[i * 3] = (byte)((p & 0x1F) << 3);             // R
             result[i * 3 + 1] = (byte)(((p >> 5) & 0x1F) << 3);  // G
             result[i * 3 + 2] = (byte)(((p >> 10) & 0x1F) << 3); // B
