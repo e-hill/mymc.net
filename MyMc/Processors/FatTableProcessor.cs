@@ -22,16 +22,16 @@ public class FatTableProcessor : IFatTableProcessor
             stream,
             indirectFatTableData.FATClusters,
             superblockData,
-            rawEntry =>
+            entry =>
             {
                 FatTableEntry fte;
 
-                if (rawEntry == uint.MaxValue) fte = new FatTableEntry { Flag = FatTableFlag.LAST_CLUSTER };
-                else if ((rawEntry & NextClusterFlag) == 0) fte = new FatTableEntry { Flag = FatTableFlag.FREE };
+                if (entry == uint.MaxValue) fte = new FatTableEntry { Flag = FatTableFlag.LAST_CLUSTER };
+                else if ((entry & NextClusterFlag) == 0) fte = new FatTableEntry { Flag = FatTableFlag.FREE };
                 else fte = new FatTableEntry
                 {
                     Flag = FatTableFlag.NEXT_CLUSTER,
-                    NextCluster = rawEntry & NextClusterMask
+                    NextCluster = entry & NextClusterMask
                 };
 
                 fatTableData.Entries.Add(index, fte);

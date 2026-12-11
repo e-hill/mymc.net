@@ -28,7 +28,6 @@ internal static class ClusterEntryReader
                 {
                     var entry = BinaryPrimitives.ReadUInt32LittleEndian(pageBuffer[..4]);
                     if (!continueReading(entry)) return;
-
                     pageBuffer = pageBuffer[4..];
                 }
             }

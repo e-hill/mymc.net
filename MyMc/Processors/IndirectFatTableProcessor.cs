@@ -18,10 +18,10 @@ public class IndirectFatTableProcessor : IIndirectFatTableProcessor
             stream,
             superblockData.IndirectFATClusters.Where(x => x > 0),
             superblockData,
-            fc =>
+            entry =>
             {
-                if (fc == uint.MaxValue) return false;
-                indirectFatTableData.FATClusters.Add(fc);
+                if (entry == uint.MaxValue) return false;
+                indirectFatTableData.FATClusters.Add(entry);
                 return true;
             });
 
