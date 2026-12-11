@@ -36,13 +36,30 @@ internal static class MemoryCardSaveIconMapper
             .Map(memoryCardSaveIcon => memoryCardSaveIcon.AnimationSpeed, source => source.IconFile.AnimationSpeed)
             .Map(memoryCardSaveIcon => memoryCardSaveIcon.PlayOffset, source => source.IconFile.PlayOffset)
             .Map(memoryCardSaveIcon => memoryCardSaveIcon.FrameCount, source => source.IconFile.FrameCount)
+            .Map(memoryCardSaveIcon => memoryCardSaveIcon.BackgroundTransparency, source => source.IconSys.BackgroundTransparency)
             .Map(
-                memoryCardSaveIcon => memoryCardSaveIcon.BackgroundColor,
-                source => new MemoryCardIconBackgroundColor(
-                    (byte)source.IconSys.BackgroundColors[0],
-                    (byte)source.IconSys.BackgroundColors[1],
-                    (byte)source.IconSys.BackgroundColors[2],
-                    byte.MaxValue))
+                memoryCardSaveIcon => memoryCardSaveIcon.Background,
+                source => new MemoryCardIconBackground(
+                    TopLeft: new MemoryCardIconBackgroundColor(
+                        (byte)source.IconSys.BackgroundColors[0],
+                        (byte)source.IconSys.BackgroundColors[1],
+                        (byte)source.IconSys.BackgroundColors[2],
+                        (byte)source.IconSys.BackgroundColors[3]),
+                    TopRight: new MemoryCardIconBackgroundColor(
+                        (byte)source.IconSys.BackgroundColors[4],
+                        (byte)source.IconSys.BackgroundColors[5],
+                        (byte)source.IconSys.BackgroundColors[6],
+                        (byte)source.IconSys.BackgroundColors[7]),
+                    BottomLeft: new MemoryCardIconBackgroundColor(
+                        (byte)source.IconSys.BackgroundColors[8],
+                        (byte)source.IconSys.BackgroundColors[9],
+                        (byte)source.IconSys.BackgroundColors[10],
+                        (byte)source.IconSys.BackgroundColors[11]),
+                    BottomRight: new MemoryCardIconBackgroundColor(
+                        (byte)source.IconSys.BackgroundColors[12],
+                        (byte)source.IconSys.BackgroundColors[13],
+                        (byte)source.IconSys.BackgroundColors[14],
+                        (byte)source.IconSys.BackgroundColors[15])))
             .Map(
                 memoryCardSaveIcon => memoryCardSaveIcon.Lighting,
                 source => new MemoryCardIconLighting(

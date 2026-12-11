@@ -18,9 +18,16 @@ public sealed class MemoryCardSaveIcon
     public float AnimationSpeed { get; set; }
     public uint PlayOffset { get; set; }
     public uint FrameCount { get; set; }
-    public MemoryCardIconBackgroundColor BackgroundColor { get; set; }
+    public uint BackgroundTransparency { get; set; }
+    public MemoryCardIconBackground Background { get; set; }
     public MemoryCardIconLighting Lighting { get; set; }
 }
+
+public readonly record struct MemoryCardIconBackground(
+    MemoryCardIconBackgroundColor TopLeft,
+    MemoryCardIconBackgroundColor TopRight,
+    MemoryCardIconBackgroundColor BottomLeft,
+    MemoryCardIconBackgroundColor BottomRight);
 
 public readonly record struct MemoryCardIconBackgroundColor(byte R, byte G, byte B, byte A);
 
