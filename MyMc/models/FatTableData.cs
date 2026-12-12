@@ -2,7 +2,7 @@ namespace MyMc.Models;
 
 public class FatTableData
 {
-    public Dictionary<int, FatTableEntry> Entries { get; set; } = [];
+    public Dictionary<uint, FatTableEntry> Entries { get; set; } = [];
 
     public override string ToString()
     {
@@ -12,7 +12,7 @@ public class FatTableData
 
 public class FatTableEntry
 {
-    public int NextCluster { get; set; } = -1;
+    public uint NextCluster { get; set; } = 0;
 
     public FatTableFlag Flag { get; set; } = FatTableFlag.FREE;
 

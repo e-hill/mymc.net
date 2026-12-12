@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using MyMc;
 using MyMcConsoleApp.Icon;
+using Microsoft.Extensions.DependencyInjection;
 
 if (args.Length == 0)
 {
@@ -8,13 +9,17 @@ if (args.Length == 0)
     return;
 }
 
-MyMcRegistration.Register();
+var services = new ServiceCollection()
+    .AddMyMc(new MyMcRegistrationOptions(EnableEccChecks: false));
+
+using var serviceProvider = services.BuildServiceProvider();
+var memoryCardOperations = serviceProvider.GetRequiredService<IMemoryCardOperations>();
 
 var watch = new Stopwatch();
 watch.Start();
 
 using FileStream fileStream = new(args[0], FileMode.Open);
-var memoryCard = MemoryCardOperations.Read(fileStream);
+var memoryCard = memoryCardOperations.Read(fileStream);
 
 watch.Stop();
 
