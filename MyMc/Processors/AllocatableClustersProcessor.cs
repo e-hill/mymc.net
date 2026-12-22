@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using MyMc.Extensions;
 using MyMc.Models;
 using MyMc.Models.Flags;
@@ -36,6 +37,37 @@ public class AllocatableClustersProcessor : IAllocatableClustersProcessor
         ReadDirectories(stream, allocatableClustersData.Directories, fatTableData, superblockData);
 
         return allocatableClustersData;
+    }
+
+    private void ReadClusterEntries(Stream stream, IEnumerable<uint> clusters, AllocatableClustersData allocatableClustersData, SuperblockData superblockData)
+    {
+        Span<byte> clusterBuffer = stackalloc byte[superblockData.ClusterLengthInBytes];
+
+        foreach (var cluster in clusters)
+        {
+            stream.Seek(cluster * superblockData.ClusterLengthInBytes, SeekOrigin.Begin);
+            stream.ReadExactly(clusterBuffer);
+
+            for (int pageIndex = 0; pageIndex < superblockData.PagesPerCluster; pageIndex++)
+            {
+                var pageBuffer = clusterBuffer.Slice(
+                    pageIndex * superblockData.PageLengthInBytes,
+                    superblockData.PageLengthInBytes);
+
+                var directoryEntryBuffer = pageBuffer[..512];
+
+                var mode = (DirectoryEntryMode)BinaryPrimitives.ReadUInt32LittleEndian(directoryEntryBuffer[..4]);
+                if (mode == DirectoryEntryMode.INVALID) return;
+                else if (mode.HasFlag(DirectoryEntryMode.DF_DIRECTORY))
+                {
+                    var directoryBuffer = new byte[512];
+                    stream.ReadExactly(directoryBuffer);
+
+                    var directoryEntry = EntrySubProcessor.ReadDirectory(directoryBuffer);
+                    allocatableClustersData.Directories.Add(directoryEntry);
+                }
+            }
+        }
     }
 
     public void WriteData(
@@ -102,7 +134,10 @@ public class AllocatableClustersProcessor : IAllocatableClustersProcessor
         if (mode == DirectoryEntryMode.INVALID) return;
         else if (mode.HasFlag(DirectoryEntryMode.DF_DIRECTORY))
         {
-            var directoryEntry = EntrySubProcessor.ReadDirectory(stream);
+            var directoryBuffer = new byte[512];
+            stream.ReadExactly(directoryBuffer);
+
+            var directoryEntry = EntrySubProcessor.ReadDirectory(directoryBuffer);
             allocatableClustersData.Directories.Add(directoryEntry);
         }
     }
@@ -126,13 +161,19 @@ public class AllocatableClustersProcessor : IAllocatableClustersProcessor
         if (mode == DirectoryEntryMode.INVALID) return;
         else if (mode.HasFlag(DirectoryEntryMode.DF_DIRECTORY))
         {
-            var directoryEntry = EntrySubProcessor.ReadDirectory(stream);
+            var directoryBuffer = new byte[512];
+            stream.ReadExactly(directoryBuffer);
+
+            var directoryEntry = EntrySubProcessor.ReadDirectory(directoryBuffer);
             if (directoryEntry.Name != "." && directoryEntry.Name != "..")
                 throw new InvalidOperationException("Unable to read memory card save with nested directories.");
         }
         else
         {
-            var fileEntry = EntrySubProcessor.ReadFile(stream);
+            var fileBuffer = new byte[512];
+            stream.ReadExactly(fileBuffer);
+
+            var fileEntry = EntrySubProcessor.ReadFile(fileBuffer);
             var fileCluster = fileEntry.Cluster;
 
             while (fileCluster != uint.MaxValue)
