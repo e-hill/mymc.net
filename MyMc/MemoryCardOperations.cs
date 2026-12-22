@@ -7,7 +7,8 @@ namespace MyMc;
 
 public interface IMemoryCardOperations
 {
-    MemoryCard Read(Stream inStream);
+    MemoryCard Read(string path);
+    MemoryCardSave ReadDirectory(string directoryPath);
     MemoryCard AddOrUpdateSaveFile(FileStream inStream, FileStream outStream, MemoryCardSave save);
     MemoryCard Write(Stream inStream, Stream outStream);
 }
@@ -19,10 +20,36 @@ internal sealed class MemoryCardOperations(
     IFatTableProcessor fatTableProcessor,
     IIndirectFatTableProcessor indirectFatTableProcessor) : IMemoryCardOperations
 {
-    public MemoryCard Read(Stream inStream)
+    public MemoryCard Read(string path)
     {
         VerifyHostArchitecture();
+
+        using var inStream = File.OpenRead(path);
         return memoryCardMapper.Map(ReadData(inStream));
+    }
+
+    public MemoryCardSave ReadDirectory(string directoryPath)
+    {
+        var save = new MemoryCardSave();
+
+        var files = Directory.EnumerateFiles(directoryPath).Select(path => new FileInfo(path)).ToList();
+        var iconSysEntry = files.FirstOrDefault(x => x.Name == IconSys.FileName);
+        if (iconSysEntry != null)
+        {
+            var iconSys = IconSysProcessor.ReadData(File.ReadAllBytes(iconSysEntry.FullName));
+            var iconFileEntry = files.FirstOrDefault(x => x.Name == iconSys.IconFileNormal);
+            if (iconFileEntry != null)
+            {
+                var iconFile = IconFileProcessor.ReadData(File.ReadAllBytes(iconFileEntry.FullName));
+                save.Title = string.Join(
+                    Environment.NewLine,
+                    new[] { iconSys.Title.Part1, iconSys.Title.Part2 }
+                        .Where(part => !string.IsNullOrWhiteSpace(part)));
+                save.Icon = MemoryCardSaveIconMapper.Map(iconFile, iconSys);
+            }
+        }
+
+        return save;
     }
 
     public MemoryCard AddOrUpdateSaveFile(FileStream inStream, FileStream outStream, MemoryCardSave save)
