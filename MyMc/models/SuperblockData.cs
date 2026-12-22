@@ -1,4 +1,5 @@
 using System.Text;
+using MyMc.Models.Flags;
 
 namespace MyMc.Models;
 
@@ -18,7 +19,7 @@ public class SuperblockData
     public List<uint> IndirectFATClusters { get; set; } = []; // List of indirect FAT clusters.
     public List<uint> BadBlockList { get; set; } = []; // List of erase blocks that have errors and shouldn't be used.
     public byte CardType { get; set; } = 2; // Memory card type.
-    public byte CardFlags { get; set; } = 0x52;
+    public MemoryCardFlags CardFlags { get; set; } = (MemoryCardFlags)0x52;
 
     public int EntriesPerCluster => PageDataLengthInBytes * PagesPerCluster / ByteLengths.Word;
     public int PageSpareAreaLengthInBytes = 16; // extra bytes at the end of the page to store ECC data

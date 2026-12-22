@@ -1,26 +1,34 @@
-using MyMc.Extensions;
 using MyMc.Models;
 
 namespace MyMc.Processors;
 
-public class IndirectFatTableProcessor(IndirectFatTableData indirectFatTableData, SuperblockData superblockData) : IProcessor
+public interface IIndirectFatTableProcessor
 {
-    private readonly IndirectFatTableData _indirectFatTableData = indirectFatTableData;
-    private readonly SuperblockData _superblockData = superblockData;
+    IndirectFatTableData ReadData(Stream stream, SuperblockData superblockData);
+    void WriteData(Stream stream, IndirectFatTableData indirectFatTableData, SuperblockData superblockData);
+}
 
-    public void ReadData(FileStream fs)
+public class IndirectFatTableProcessor : IIndirectFatTableProcessor
+{
+    public IndirectFatTableData ReadData(Stream stream, SuperblockData superblockData)
     {
-        foreach (var ifc in _superblockData.IndirectFATClusters)
-        {
-            fs.Seek(ifc * _superblockData.ClusterLengthInBytes, SeekOrigin.Begin);
+        var indirectFatTableData = new IndirectFatTableData();
 
-            while (true)
+        ClusterEntryReader.ReadEntries(
+            stream,
+            superblockData.IndirectFATClusters.Where(x => x > 0),
+            superblockData,
+            entry =>
             {
-                var buffer = fs.ReadWord();
-                var fc = BitConverter.ToUInt32(buffer);
-                if (fc == 0xFFFFFFFF) break;
-                _indirectFatTableData.FATClusters.Add(fc);
-            }
-        }
+                if (entry == uint.MaxValue) return false;
+                indirectFatTableData.FATClusters.Add(entry);
+                return true;
+            });
+
+        return indirectFatTableData;
+    }
+
+    public void WriteData(Stream stream, IndirectFatTableData indirectFatTableData, SuperblockData superblockData)
+    {
     }
 }

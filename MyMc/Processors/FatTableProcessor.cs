@@ -1,39 +1,49 @@
-using MyMc.Extensions;
 using MyMc.Models;
 
 namespace MyMc.Processors;
 
-public class FatTableProcessor(FatTableData fatTableData, IndirectFatTableData indirectFatTableData, SuperblockData superblockData) : IProcessor
+public interface IFatTableProcessor
 {
-    private readonly FatTableData _fatTableData = fatTableData;
-    private readonly IndirectFatTableData _indirectFatTableData = indirectFatTableData;
-    private readonly SuperblockData _superblockData = superblockData;
+    FatTableData ReadData(Stream stream, IndirectFatTableData indirectFatTableData, SuperblockData superblockData);
+    void WriteData(Stream stream, FatTableData fatTableData, IndirectFatTableData indirectFatTableData, SuperblockData superblockData);
+}
 
-    public void ReadData(FileStream fs)
+public class FatTableProcessor : IFatTableProcessor
+{
+    private const uint NextClusterFlag = 0x8000_0000u;
+    private const uint NextClusterMask = 0x7FFF_FFFFu;
+
+    public FatTableData ReadData(Stream stream, IndirectFatTableData indirectFatTableData, SuperblockData superblockData)
     {
-        var index = 0;
+        var fatTableData = new FatTableData();
+        uint index = 0;
 
-        foreach (var fc in _indirectFatTableData.FATClusters)
-        {
-            fs.Seek(fc * _superblockData.ClusterLengthInBytes, SeekOrigin.Begin);
-            for (int i = 0; i < _superblockData.PagesPerCluster; i++)
+        ClusterEntryReader.ReadEntries(
+            stream,
+            indirectFatTableData.FATClusters,
+            superblockData,
+            entry =>
             {
-                Span<byte> buffer = new byte[_superblockData.PageLengthInBytes];
-                fs.ReadExactly(buffer);
+                FatTableEntry fte;
 
-                // loop through each entry on the page, skipping the spare area
-                for (int j = 0; j < buffer.Length - 16; j += ByteLengths.Word)
+                if (entry == uint.MaxValue) fte = new FatTableEntry { Flag = FatTableFlag.LAST_CLUSTER };
+                else if ((entry & NextClusterFlag) == 0) fte = new FatTableEntry { Flag = FatTableFlag.FREE };
+                else fte = new FatTableEntry
                 {
-                    var entry = buffer.Slice(j, ByteLengths.Word);
-                    var next = BitConverter.ToInt32(entry);
-                    var fte = next == -1 ? new FatTableEntry { Flag = FatTableFlag.LAST_CLUSTER }
-                        : next < -1 ? new FatTableEntry { Flag = FatTableFlag.NEXT_CLUSTER, NextCluster = int.MaxValue + next + 1 }
-                        : new FatTableEntry { Flag = FatTableFlag.FREE };
+                    Flag = FatTableFlag.NEXT_CLUSTER,
+                    NextCluster = entry & NextClusterMask
+                };
 
-                    _fatTableData.Entries.Add(index, fte);
-                    index++;
-                }
-            }
-        }
+                fatTableData.Entries.Add(index, fte);
+                index++;
+
+                return true;
+            });
+
+        return fatTableData;
+    }
+
+    public void WriteData(Stream stream, FatTableData fatTableData, IndirectFatTableData indirectFatTableData, SuperblockData superblockData)
+    {
     }
 }

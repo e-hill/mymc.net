@@ -131,12 +131,6 @@ public static class DisplayIcon
         int lastUploadedFrame = -1;
         bool paused = false;
 
-        var bgColor = new Color(
-            icon.BackgroundColor.R,
-            icon.BackgroundColor.G,
-            icon.BackgroundColor.B,
-            icon.BackgroundColor.A);
-
         int delay = 0;
 
         while (!Raylib.WindowShouldClose())
@@ -186,7 +180,8 @@ public static class DisplayIcon
             SetVec3(iconShader, locLightCol3, icon.Lighting.LightColor3);
 
             Raylib.BeginDrawing();
-            Raylib.ClearBackground(bgColor);
+            Raylib.ClearBackground(Color.Black);
+            DrawBackground(icon.Background, icon.BackgroundTransparency);
 
             Raylib.BeginMode3D(camera);
             Raylib.DrawMesh(mesh, material, Matrix4x4.Identity);
@@ -203,4 +198,20 @@ public static class DisplayIcon
 
     private static void SetVec3(Shader shader, int loc, Coords value) =>
         Raylib.SetShaderValue(shader, loc, value, ShaderUniformDataType.Vec3);
+
+    private static void DrawBackground(MemoryCardIconBackground background, uint transparency)
+    {
+        int screenWidth = Raylib.GetScreenWidth();
+        int screenHeight = Raylib.GetScreenHeight();
+
+        Raylib.DrawRectangleGradientEx(
+            new Rectangle(0, 0, screenWidth, screenHeight),
+            ToRaylibColor(background.TopLeft, transparency),
+            ToRaylibColor(background.BottomLeft, transparency),
+            ToRaylibColor(background.BottomRight, transparency),
+            ToRaylibColor(background.TopRight, transparency));
+    }
+
+    private static Color ToRaylibColor(MemoryCardIconBackgroundColor color, uint transparency) =>
+        new(color.R, color.G, color.B, (byte)Math.Min(transparency, byte.MaxValue));
 }

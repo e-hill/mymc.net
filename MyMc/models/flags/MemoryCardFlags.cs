@@ -1,6 +1,7 @@
-namespace MyMc.Models;
+namespace MyMc.Models.Flags;
 
-public enum MemoryCardFlags
+[Flags]
+public enum MemoryCardFlags : int
 {
     CF_USE_ECC = 0x01, // Card supports ECC.
     CF_BAD_BLOCK = 0x08, // Card may have bad blocks.

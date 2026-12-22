@@ -1,152 +1,103 @@
+using System.Buffers.Binary;
 using System.Text;
-using MyMc.Extensions;
 using MyMc.Models;
+using MyMc.Models.Flags;
 
 namespace MyMc.Processors;
 
-public class SuperblockProcessor(SuperblockData superblockData) : IProcessor
+public interface ISuperblockProcessor
 {
-    private readonly SuperblockData _superblockData = superblockData;
+    SuperblockData ReadData(Stream stream);
+    void WriteData(Stream stream, SuperblockData superblockData);
+}
 
-    public void ReadData(FileStream fs)
+public class SuperblockProcessor : ISuperblockProcessor
+{
+    public SuperblockData ReadData(Stream stream)
     {
-        ReadMagicString(fs);
-        ReadVersion(fs);
-        ReadPageLength(fs);
-        ReadPagesPerCluster(fs);
-        ReadPagesPerBlock(fs);
+        Span<byte> superblockBuffer = stackalloc byte[340];
+        stream.ReadExactly(superblockBuffer);
 
-        // advance past unused bytes
-        fs.Seek(ByteLengths.Half, SeekOrigin.Current);
-
-        ReadClustersPerCard(fs);
-        ReadAllocOffset(fs);
-        ReadAllocEnd(fs);
-        ReadRootDirCluster(fs);
-        ReadBackupBlock1(fs);
-        ReadBackupBlock2(fs);
-
-        // advance past additional unused bytes
-        fs.Seek(8, SeekOrigin.Current);
-
-        ReadIfcList(fs);
-        ReadBadBlockList(fs);
-        ReadCardType(fs);
-        ReadCardFlags(fs);
+        return new SuperblockData
+        {
+            Magic = ReadMagicString(superblockBuffer[..28]),
+            Version = Encoding.ASCII.GetString(superblockBuffer[28..40]),
+            PageDataLengthInBytes = BinaryPrimitives.ReadUInt16LittleEndian(superblockBuffer[40..42]),
+            PagesPerCluster = BinaryPrimitives.ReadUInt16LittleEndian(superblockBuffer[42..44]),
+            PagesPerBlock = BinaryPrimitives.ReadUInt16LittleEndian(superblockBuffer[44..46]),
+            TotalClusters = BinaryPrimitives.ReadUInt32LittleEndian(superblockBuffer[48..52]),
+            AllocOffset = BinaryPrimitives.ReadUInt32LittleEndian(superblockBuffer[52..56]),
+            AllocEnd = BinaryPrimitives.ReadUInt32LittleEndian(superblockBuffer[56..60]),
+            RootDirCluster = BinaryPrimitives.ReadUInt32LittleEndian(superblockBuffer[60..64]),
+            BackupBlock1 = BinaryPrimitives.ReadUInt32LittleEndian(superblockBuffer[64..68]),
+            BackupBlock2 = BinaryPrimitives.ReadUInt32LittleEndian(superblockBuffer[68..72]),
+            IndirectFATClusters = ReadUInt32List(superblockBuffer.Slice(80, 32 * 4)),
+            BadBlockList = ReadUInt32List(superblockBuffer.Slice(208, 32 * 4)),
+            CardType = superblockBuffer[336],
+            CardFlags = (MemoryCardFlags)superblockBuffer[337]
+        };
     }
 
-    private void ReadMagicString(FileStream fs)
+    public void WriteData(Stream stream, SuperblockData superblockData)
     {
-        Span<byte> buffer = new byte[28];
-        fs.ReadExactly(buffer);
+        Span<byte> superblockBuffer = stackalloc byte[340];
+        superblockBuffer.Clear();
 
+        Encoding.ASCII.GetBytes(superblockData.Magic, superblockBuffer[..28]);
+        Encoding.ASCII.GetBytes(superblockData.Version, superblockBuffer[28..40]);
+
+        BinaryPrimitives.WriteUInt16LittleEndian(superblockBuffer[40..42], superblockData.PageDataLengthInBytes);
+        BinaryPrimitives.WriteUInt16LittleEndian(superblockBuffer[42..44], superblockData.PagesPerCluster);
+        BinaryPrimitives.WriteUInt16LittleEndian(superblockBuffer[44..46], superblockData.PagesPerBlock);
+        BinaryPrimitives.WriteUInt32LittleEndian(superblockBuffer[48..52], superblockData.TotalClusters);
+        BinaryPrimitives.WriteUInt32LittleEndian(superblockBuffer[52..56], superblockData.AllocOffset);
+        BinaryPrimitives.WriteUInt32LittleEndian(superblockBuffer[56..60], superblockData.AllocEnd);
+        BinaryPrimitives.WriteUInt32LittleEndian(superblockBuffer[60..64], superblockData.RootDirCluster);
+        BinaryPrimitives.WriteUInt32LittleEndian(superblockBuffer[64..68], superblockData.BackupBlock1);
+        BinaryPrimitives.WriteUInt32LittleEndian(superblockBuffer[68..72], superblockData.BackupBlock2);
+
+        WriteUInt32List(superblockBuffer.Slice(80, 128), superblockData.IndirectFATClusters);
+        WriteUInt32List(superblockBuffer.Slice(208, 128), superblockData.BadBlockList);
+
+        superblockBuffer[336] = superblockData.CardType;
+        superblockBuffer[337] = (byte)superblockData.CardFlags;
+
+        // unused bytes
+        superblockBuffer[47] = 0xFF;
+
+        stream.Write(superblockBuffer);
+    }
+
+    private static string ReadMagicString(Span<byte> buffer)
+    {
         var magicString = Encoding.ASCII.GetString(buffer);
         if (magicString != "Sony PS2 Memory Card Format ")
         {
-            throw new Exception("Sony Memory Card Not Formatted");
+            throw new InvalidDataException("Sony Memory Card Not Formatted");
         }
 
-        _superblockData.Magic = magicString;
+        return magicString;
     }
 
-    private void ReadVersion(FileStream fs)
+    private static List<uint> ReadUInt32List(Span<byte> buffer)
     {
-        Span<byte> buffer = new byte[12];
-        fs.ReadExactly(buffer);
+        List<uint> values = [];
 
-        var version = Encoding.ASCII.GetString(buffer);
-        _superblockData.Version = version;
-    }
-
-    private void ReadPageLength(FileStream fs)
-    {
-        var buffer = fs.ReadHalf();
-        _superblockData.PageDataLengthInBytes = BitConverter.ToUInt16(buffer);
-    }
-
-    private void ReadPagesPerCluster(FileStream fs)
-    {
-        var buffer = fs.ReadHalf();
-        _superblockData.PagesPerCluster = BitConverter.ToUInt16(buffer);
-    }
-
-    private void ReadPagesPerBlock(FileStream fs)
-    {
-        var buffer = fs.ReadHalf();
-        _superblockData.PagesPerBlock = BitConverter.ToUInt16(buffer);
-    }
-
-    private void ReadClustersPerCard(FileStream fs)
-    {
-        var buffer = fs.ReadWord();
-        _superblockData.TotalClusters = BitConverter.ToUInt32(buffer);
-    }
-
-    private void ReadAllocOffset(FileStream fs)
-    {
-        var buffer = fs.ReadWord();
-        _superblockData.AllocOffset = BitConverter.ToUInt32(buffer);
-    }
-
-    private void ReadAllocEnd(FileStream fs)
-    {
-        var buffer = fs.ReadWord();
-        _superblockData.AllocEnd = BitConverter.ToUInt32(buffer);
-    }
-
-    private void ReadRootDirCluster(FileStream fs)
-    {
-        var buffer = fs.ReadWord();
-        _superblockData.RootDirCluster = BitConverter.ToUInt32(buffer);
-    }
-
-    private void ReadBackupBlock1(FileStream fs)
-    {
-        var buffer = fs.ReadWord();
-        _superblockData.BackupBlock1 = BitConverter.ToUInt32(buffer);
-    }
-
-    private void ReadBackupBlock2(FileStream fs)
-    {
-        var buffer = fs.ReadWord();
-        _superblockData.BackupBlock2 = BitConverter.ToUInt32(buffer);
-    }
-
-    private void ReadIfcList(FileStream fs)
-    {
-        for (int i = 0; i < 32; i++)
+        while (!buffer.IsEmpty)
         {
-            var buffer = fs.ReadWord();
-            var ifc = BitConverter.ToUInt32(buffer);
-
-            if (ifc > 0)
-                _superblockData.IndirectFATClusters.Add(ifc);
+            var val = BinaryPrimitives.ReadUInt32LittleEndian(buffer[..4]);
+            values.Add(val);
+            buffer = buffer[4..];
         }
+
+        return values;
     }
 
-    private void ReadBadBlockList(FileStream fs)
+    private static void WriteUInt32List(Span<byte> buffer, List<uint> values)
     {
-        for (int i = 0; i < 32; i++)
+        for (var i = 0; i < values.Count; i++)
         {
-            var buffer = fs.ReadWord();
-            var badBlock = BitConverter.ToUInt32(buffer);
-
-            if (badBlock < 255)
-                _superblockData.IndirectFATClusters.Add(badBlock);
+            BinaryPrimitives.WriteUInt32LittleEndian(buffer.Slice(i * 4, 4), values[i]);
         }
-    }
-
-    private void ReadCardType(FileStream fs)
-    {
-        Span<byte> buffer = new byte[1];
-        fs.ReadExactly(buffer);
-        _superblockData.CardType = buffer[0];
-    }
-
-    private void ReadCardFlags(FileStream fs)
-    {
-        Span<byte> buffer = new byte[1];
-        fs.ReadExactly(buffer);
-        _superblockData.CardFlags = buffer[0];
     }
 }

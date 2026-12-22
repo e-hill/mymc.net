@@ -7,6 +7,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MyMcConsoleApp", "MyMcConso
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MyMc", "MyMc\MyMc.csproj", "{8F5D1B21-BEA9-49AC-AE4D-D3420866B1B5}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MyMc.Tests", "MyMc.Tests\MyMc.Tests.csproj", "{9F73A4E2-6B98-49A7-A4F5-27AB09436176}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -24,5 +26,9 @@ Global
 		{8F5D1B21-BEA9-49AC-AE4D-D3420866B1B5}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8F5D1B21-BEA9-49AC-AE4D-D3420866B1B5}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8F5D1B21-BEA9-49AC-AE4D-D3420866B1B5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9F73A4E2-6B98-49A7-A4F5-27AB09436176}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9F73A4E2-6B98-49A7-A4F5-27AB09436176}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9F73A4E2-6B98-49A7-A4F5-27AB09436176}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9F73A4E2-6B98-49A7-A4F5-27AB09436176}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

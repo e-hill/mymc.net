@@ -19,15 +19,6 @@ public class AllocatableClustersData
             foreach (var file in entry.Files)
             {
                 sb.AppendLine($"  - {file.Name}");
-                if (file.Name == IconSys.FileName && entry.IconSys != null)
-                {
-                    sb.AppendLine($"    - {entry.IconSys.Title.Part1}");
-                    if (!string.IsNullOrEmpty(entry.IconSys.Title.Part2))
-                        sb.AppendLine($"    - {entry.IconSys.Title.Part2}");
-                    sb.AppendLine($"    - {entry.IconSys.IconFileNormal}");
-                    sb.AppendLine($"    - {entry.IconSys.IconFileCopy}");
-                    sb.AppendLine($"    - {entry.IconSys.IconFileDelete}");
-                }
             }
         }
 
